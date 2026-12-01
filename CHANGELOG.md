@@ -7,6 +7,12 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Steward's bounded runtime failure reasons now map to specific `failure-category` values instead
+  of falling back to `unknown`, including unreachable inference, rejected inference credentials,
+  exhausted inference budgets, and agent network failures.
+
 ## [0.8.9] - 2026-11-20
 
 ### Fixed

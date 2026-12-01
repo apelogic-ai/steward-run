@@ -29426,6 +29426,10 @@ var failureCategories = [
   "runtime",
   "timeout",
   "execution",
+  "inference-unreachable",
+  "inference-key-rejected",
+  "inference-budget-exhausted",
+  "network",
   "cancelled",
   "unknown"
 ];
@@ -29515,6 +29519,44 @@ var agentExitCategories = /* @__PURE__ */ new Map([
   [86, "provider-connection"],
   [87, "provider-connection"]
 ]);
+var stewardFailureCategories = /* @__PURE__ */ new Map([
+  ["bridge-runtime-authentication", "authentication"],
+  ["bridge-token-grant", "authentication"],
+  ["bridge-proxy-policy", "authorization"],
+  ["bridge-runtime-authorization", "authorization"],
+  ["bridge-response-contract", "provider-protocol"],
+  ["bridge-gateway-transport", "dependency"],
+  ["bridge-gateway-session", "dependency"],
+  ["bridge-gateway-http", "dependency"],
+  ["bridge-gateway-status", "dependency"],
+  ["bridge-gateway-body", "dependency"],
+  ["bridge-gateway-unavailable", "dependency"],
+  ["bridge-input", "input-output"],
+  ["bridge-contract", "provider-protocol"],
+  ["bridge-configuration", "configuration"],
+  ["bridge-gateway", "dependency"],
+  ["bridge-output", "input-output"],
+  ["policy", "authorization"],
+  ["authentication", "authentication"],
+  ["configuration", "configuration"],
+  ["cli-usage", "configuration"],
+  ["model", "configuration"],
+  ["network", "network"],
+  ["agent", "runtime"],
+  ["inference_key_rejected", "inference-key-rejected"],
+  ["inference_budget_exhausted", "inference-budget-exhausted"],
+  ["inference_unreachable", "inference-unreachable"],
+  [
+    "This run could not start its coding agent. Try again or ask an administrator to check the installation.",
+    "runtime"
+  ],
+  [
+    "This run stopped because an approved tool could not complete the request.",
+    "dependency"
+  ],
+  ["This run finished without creating an output file.", "input-output"],
+  ["task agent failed; inspect the bounded controller diagnostic", "runtime"]
+]);
 var agentExitAssertionStages = /* @__PURE__ */ new Map([
   [78, "input-request"],
   [79, "runtime-toolchain"],
@@ -29568,6 +29610,8 @@ function classifyProviderConnectionStageV3(reason) {
 }
 function classifyFailureReason(reason) {
   if (reason === void 0) return "unknown";
+  const exactStewardCategory = stewardFailureCategories.get(reason);
+  if (exactStewardCategory !== void 0) return exactStewardCategory;
   const exactAgentExit = exactAgentExitCode(reason);
   if (exactAgentExit !== void 0) {
     const code = exactAgentExit;

@@ -227,8 +227,12 @@ The failure allowlist is `provider-connection`, `provider-token-grant`, `provide
 `provider-protocol`,
 `provider-authorization`, `provider-upstream`, `assertion-mismatch`, `workflow-cleanup`,
 `authentication`, `authorization`, `validation`, `conflict`, `configuration`, `dependency`,
-`transport`, `malformed-response`, `input-output`, `runtime`, `timeout`, `execution`, `cancelled`,
-and `unknown`. Exact agent exit codes 70 through 75 map to
+`transport`, `malformed-response`, `input-output`, `runtime`, `timeout`, `execution`,
+`inference-unreachable`, `inference-key-rejected`, `inference-budget-exhausted`, `network`,
+`cancelled`, and `unknown`. `inference-unreachable` identifies a model gateway that Steward could
+not reach, `inference-key-rejected` identifies a rejected inference credential,
+`inference-budget-exhausted` identifies an exhausted inference budget, and `network` identifies a
+network failure reported by the agent runtime. Exact agent exit codes 70 through 75 map to
 `provider-connection`, `provider-token-grant`, `provider-authorization`, `provider-upstream`,
 `assertion-mismatch`, and `workflow-cleanup`, respectively. Exact agent exit 76 maps to
 `provider-grant`; exact agent exit 77 maps to `provider-protocol`. Except for the staged assertion
