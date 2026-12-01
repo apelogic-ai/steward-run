@@ -35,6 +35,10 @@ export const failureCategories = [
   "runtime",
   "timeout",
   "execution",
+  "inference-unreachable",
+  "inference-key-rejected",
+  "inference-budget-exhausted",
+  "network",
   "cancelled",
   "unknown",
 ] as const;
@@ -174,6 +178,47 @@ const agentExitCategories = new Map<number, FailureCategory>([
   [87, "provider-connection"],
 ]);
 
+// Steward owns these bounded failure reasons. Match the producer contract
+// exactly before considering arbitrary failure text.
+const stewardFailureCategories = new Map<string, FailureCategory>([
+  ["bridge-runtime-authentication", "authentication"],
+  ["bridge-token-grant", "authentication"],
+  ["bridge-proxy-policy", "authorization"],
+  ["bridge-runtime-authorization", "authorization"],
+  ["bridge-response-contract", "provider-protocol"],
+  ["bridge-gateway-transport", "dependency"],
+  ["bridge-gateway-session", "dependency"],
+  ["bridge-gateway-http", "dependency"],
+  ["bridge-gateway-status", "dependency"],
+  ["bridge-gateway-body", "dependency"],
+  ["bridge-gateway-unavailable", "dependency"],
+  ["bridge-input", "input-output"],
+  ["bridge-contract", "provider-protocol"],
+  ["bridge-configuration", "configuration"],
+  ["bridge-gateway", "dependency"],
+  ["bridge-output", "input-output"],
+  ["policy", "authorization"],
+  ["authentication", "authentication"],
+  ["configuration", "configuration"],
+  ["cli-usage", "configuration"],
+  ["model", "configuration"],
+  ["network", "network"],
+  ["agent", "runtime"],
+  ["inference_key_rejected", "inference-key-rejected"],
+  ["inference_budget_exhausted", "inference-budget-exhausted"],
+  ["inference_unreachable", "inference-unreachable"],
+  [
+    "This run could not start its coding agent. Try again or ask an administrator to check the installation.",
+    "runtime",
+  ],
+  [
+    "This run stopped because an approved tool could not complete the request.",
+    "dependency",
+  ],
+  ["This run finished without creating an output file.", "input-output"],
+  ["task agent failed; inspect the bounded controller diagnostic", "runtime"],
+]);
+
 const agentExitAssertionStages = new Map<number, AssertionStage>([
   [78, "input-request"],
   [79, "runtime-toolchain"],
@@ -236,6 +281,8 @@ export function classifyProviderConnectionStageV3(reason: string | undefined): P
 
 export function classifyFailureReason(reason: string | undefined): FailureCategory {
   if (reason === undefined) return "unknown";
+  const exactStewardCategory = stewardFailureCategories.get(reason);
+  if (exactStewardCategory !== undefined) return exactStewardCategory;
   const exactAgentExit = exactAgentExitCode(reason);
   if (exactAgentExit !== undefined) {
     const code = exactAgentExit;
