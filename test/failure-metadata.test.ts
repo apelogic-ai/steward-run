@@ -58,6 +58,10 @@ test("failure metadata uses a versioned bounded category allowlist", () => {
     "runtime",
     "timeout",
     "execution",
+    "inference-unreachable",
+    "inference-key-rejected",
+    "inference-budget-exhausted",
+    "network",
     "cancelled",
     "unknown",
   ]);
@@ -88,6 +92,53 @@ test("failure metadata uses a versioned bounded category allowlist", () => {
   assert.equal(classifyFailureReason("command exited unsuccessfully"), "execution");
   assert.equal(classifyFailureReason("unrecognized server detail"), "unknown");
   assert.equal(classifyFailureReason(undefined), "unknown");
+});
+
+test("Steward failure reasons map exactly before free-text heuristics", () => {
+  const reasons = new Map<string, FailureMetadata["failureCategory"]>([
+    ["bridge-runtime-authentication", "authentication"],
+    ["bridge-token-grant", "authentication"],
+    ["bridge-proxy-policy", "authorization"],
+    ["bridge-runtime-authorization", "authorization"],
+    ["bridge-response-contract", "provider-protocol"],
+    ["bridge-gateway-transport", "dependency"],
+    ["bridge-gateway-session", "dependency"],
+    ["bridge-gateway-http", "dependency"],
+    ["bridge-gateway-status", "dependency"],
+    ["bridge-gateway-body", "dependency"],
+    ["bridge-gateway-unavailable", "dependency"],
+    ["bridge-input", "input-output"],
+    ["bridge-contract", "provider-protocol"],
+    ["bridge-configuration", "configuration"],
+    ["bridge-gateway", "dependency"],
+    ["bridge-output", "input-output"],
+    ["policy", "authorization"],
+    ["authentication", "authentication"],
+    ["configuration", "configuration"],
+    ["cli-usage", "configuration"],
+    ["model", "configuration"],
+    ["network", "network"],
+    ["agent", "runtime"],
+    ["inference_key_rejected", "inference-key-rejected"],
+    ["inference_budget_exhausted", "inference-budget-exhausted"],
+    ["inference_unreachable", "inference-unreachable"],
+    [
+      "This run could not start its coding agent. Try again or ask an administrator to check the installation.",
+      "runtime",
+    ],
+    [
+      "This run stopped because an approved tool could not complete the request.",
+      "dependency",
+    ],
+    ["This run finished without creating an output file.", "input-output"],
+    ["task agent failed; inspect the bounded controller diagnostic", "runtime"],
+  ]);
+
+  for (const [reason, category] of reasons) {
+    assert.equal(classifyFailureReason(reason), category, reason);
+  }
+  assert.equal(classifyFailureReason("inference_unreachable with private detail"), "unknown");
+  assert.equal(classifyFailureReason("unrecognized server detail"), "unknown");
 });
 
 test("request failures publish a separate bounded diagnostic contract", async () => {
