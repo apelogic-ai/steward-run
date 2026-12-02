@@ -1,10 +1,11 @@
 // Keeps one GitHub issue per vulnerability advisory and package that the security scan finds, and closes the
 // issues whose advisory is gone. Inputs, each optional: `cargo deny --format json check advisories` output per
 // Cargo lockfile (with deny.toml, whose ignore list decides which advisories are reported as ignored and get no
-// issue), `bun audit --json` and `npm audit --json` output per lockfile, and `govulncheck -json` output per Go
+// issue), `bun audit --json`, `npm audit --json` and `pnpm audit --json` output per lockfile, and `govulncheck -json` output per Go
 // module. Shared by the reusable workflow .github/workflows/security-scan.yml.
 // Usage: node security-issues.mjs [--deny-config deny.toml] [--cargo-deny <Cargo.lock>=<deny.jsonl>]...
 //          [--bun-audit <bun.lock>=<audit.json>]... [--npm-audit <package-lock.json>=<audit.json>]...
+//          [--pnpm-audit <pnpm-lock.yaml>=<audit.json>]...
 //          [--govulncheck <go.mod>=<govulncheck.json>]...
 // Environment: GITHUB_TOKEN (issues: write), GITHUB_REPOSITORY, GITHUB_SHA; DRY_RUN=true prints the plan only.
 import { existsSync, readFileSync } from "node:fs";
@@ -195,6 +196,23 @@ export function parseNpmAudit(output, lockfile) {
         vulnerable_versions: via.range, cvss: via.cvss });
     }
   }
+  return npmRegistryFindings(byPackage, lockfile);
+}
+
+/** One finding per advisory and package in `pnpm audit --json` output (pnpm 10 and 11 both list `advisories` by ID).
+ * pnpm exits 1 both when it finds advisories and when it fails, so its error report is refused here. */
+export function parsePnpmAudit(output, lockfile) {
+  if (output && typeof output === "object" && !Array.isArray(output) && output.error) {
+    throw new Error(`pnpm audit for ${lockfile} failed: ${output.error.message ?? JSON.stringify(output.error)}`);
+  }
+  const advisories = output?.advisories;
+  if (!output || typeof output !== "object" || Array.isArray(output) || !advisories || typeof advisories !== "object"
+    || Array.isArray(advisories) || typeof output.metadata?.vulnerabilities !== "object"
+    || !Object.values(advisories).every((advisory) => isAdvisory(advisory) && typeof advisory.module_name === "string")) {
+    throw new Error(`pnpm audit output for ${lockfile} is not a pnpm audit report`);
+  }
+  const byPackage = {};
+  for (const advisory of Object.values(advisories)) (byPackage[advisory.module_name] ??= []).push(advisory);
   return npmRegistryFindings(byPackage, lockfile);
 }
 
@@ -393,10 +411,11 @@ async function main(argv) {
       "cargo-deny": { type: "string", multiple: true, default: [] },
       "bun-audit": { type: "string", multiple: true, default: [] },
       "npm-audit": { type: "string", multiple: true, default: [] },
+      "pnpm-audit": { type: "string", multiple: true, default: [] },
       "govulncheck": { type: "string", multiple: true, default: [] },
     },
   });
-  const scanners = ["cargo-deny", "bun-audit", "npm-audit", "govulncheck"];
+  const scanners = ["cargo-deny", "bun-audit", "npm-audit", "pnpm-audit", "govulncheck"];
   if (scanners.every((name) => values[name].length === 0)) {
     throw new Error(`usage: security-issues.mjs with at least one of ${scanners.map((name) => `--${name}`).join(", ")}`);
   }
@@ -414,6 +433,9 @@ async function main(argv) {
   }
   for (const { lockfile, path } of values["npm-audit"].map(input)) {
     findings.push(...parseNpmAudit(JSON.parse(readFileSync(path, "utf8")), lockfile));
+  }
+  for (const { lockfile, path } of values["pnpm-audit"].map(input)) {
+    findings.push(...parsePnpmAudit(JSON.parse(readFileSync(path, "utf8")), lockfile));
   }
   for (const { lockfile, path } of values.govulncheck.map(input)) {
     findings.push(...parseGovulncheck(readFileSync(path, "utf8"), lockfile));

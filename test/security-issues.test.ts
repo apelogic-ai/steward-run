@@ -12,6 +12,7 @@ import {
   parseCargoDeny,
   parseGovulncheck,
   parseNpmAudit,
+  parsePnpmAudit,
   plan,
   severityLabel,
   type Finding,
@@ -152,6 +153,50 @@ describe("reading npm audit", () => {
     for (const output of [null, [], { error: { code: "ENOLOCK" } }, { vulnerabilities: [] },
       { vulnerabilities: { acme: { via: "not a list" } } }]) {
       assert.throws(() => parseNpmAudit(output, "package-lock.json"), /not an npm audit report/u, JSON.stringify(output));
+    }
+  });
+});
+
+describe("reading pnpm audit", () => {
+  it("makes one finding per advisory and package, the same as npm audit", () => {
+    const findings = parsePnpmAudit(JSON.parse(fixture("pnpm-audit.json")), "ui/pnpm-lock.yaml");
+    assert.equal(findings.filter(({ packageName }) => packageName === "lodash").length, 4);
+    const minimist = only(findings, ({ id }) => id === "GHSA-xvch-5gv4-984h");
+    assert.equal(minimist.ecosystem, "npm");
+    assert.equal(minimist.packageName, "minimist");
+    assert.equal(minimist.severity, "critical");
+    assert.equal(minimist.fixedVersion, "1.2.6");
+    assert.deepEqual(minimist.installed, [{ lockfile: "ui/pnpm-lock.yaml", versions: [">=1.0.0 <1.2.6"] }]);
+    assert.equal(minimist.url, "https://github.com/advisories/GHSA-xvch-5gv4-984h");
+    assert.equal(only(findings, ({ id }) => id === "GHSA-r5fr-rjxr-66jc").fixedVersion, "a release after 4.17.23");
+    assert.equal(only(findings, ({ packageName }) => packageName === "@babel/traverse").id, "GHSA-67hx-6x53-jw92");
+  });
+
+  it("files a pnpm finding under the same issue as the npm audit finding for that advisory and package", () => {
+    const [fromPnpm] = parsePnpmAudit({ advisories: { 1: { id: 1, module_name: "fast-uri", severity: "high",
+      title: "t", vulnerable_versions: ">=3.0.0 <=3.1.3", url: "https://github.com/advisories/GHSA-v2hh-gcrm-f6hx" } },
+    metadata: { vulnerabilities: {} } }, "ui/pnpm-lock.yaml");
+    const fromNpm = only(parseNpmAudit(JSON.parse(fixture("npm-audit.json")), "ui/package-lock.json"),
+      ({ id }) => id === "GHSA-v2hh-gcrm-f6hx");
+    assert.equal(markerOf(issueBody(fromPnpm as Finding, SHA)), markerOf(issueBody(fromNpm, SHA)));
+  });
+
+  it("reads a clean audit", () => {
+    const clean = { advisories: {}, metadata: { vulnerabilities: { info: 0, low: 0, moderate: 0, high: 0, critical: 0 } } };
+    assert.deepEqual(parsePnpmAudit(clean, "pnpm-lock.yaml"), []);
+  });
+
+  // pnpm audit exits 1 both when it finds advisories and when it fails, so the report itself decides.
+  it("refuses pnpm's error report, so an unreachable registry can't close every issue", () => {
+    const failed = { error: { code: "ERR_PNPM_AUDIT_NO_LOCKFILE", message: "No pnpm-lock.yaml found" } };
+    assert.throws(() => parsePnpmAudit(failed, "ui/pnpm-lock.yaml"),
+      /pnpm audit for ui\/pnpm-lock\.yaml failed: No pnpm-lock\.yaml found/u);
+  });
+
+  it("refuses an answer that isn't a pnpm audit report", () => {
+    for (const output of [null, [], "text", { advisories: {} }, { advisories: [], metadata: { vulnerabilities: {} } },
+      { advisories: { 1: { title: "no module" } }, metadata: { vulnerabilities: {} } }]) {
+      assert.throws(() => parsePnpmAudit(output, "pnpm-lock.yaml"), /not a pnpm audit report/u, JSON.stringify(output));
     }
   });
 });

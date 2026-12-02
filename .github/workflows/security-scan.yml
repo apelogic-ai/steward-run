@@ -3,7 +3,7 @@ name: Security scan (reusable)
 # A repository calls this workflow to scan its dependencies and keep one GitHub issue per advisory and package,
 # labelled `security` and `severity:<level>`: it opens the issue, keeps it current, and closes it when a scan no
 # longer finds the advisory. Scanners run only for the inputs given: cargo deny (with deny.toml's ignore list),
-# npm audit, bun audit and govulncheck. See docs/security-scan.md for a caller.
+# npm audit, pnpm audit, bun audit and govulncheck. See docs/security-scan.md for a caller.
 #
 # Write access is split by the caller: a plan job with `contents: read` passes `mode: plan` (pull requests and
 # any ref other than main), and a sync job with `issues: write` passes `mode: sync` (main only). This workflow
@@ -46,6 +46,16 @@ on:
         required: false
         type: string
         default: ""
+      pnpm-lockfiles:
+        description: pnpm-lock.yaml paths to scan with pnpm audit, one per line.
+        required: false
+        type: string
+        default: ""
+      pnpm-version:
+        description: The exact pnpm release for pnpm audit, run through corepack.
+        required: false
+        type: string
+        default: "11.20.0"
       bun-lockfile:
         description: A bun.lock path to scan with bun audit.
         required: false
@@ -174,6 +184,40 @@ jobs:
             (cd "$(dirname "$lockfile")" && npm audit --json --package-lock-only) > "$out/npm-audit-$index.json" \
               || echo "npm audit exited with $? for $lockfile"
             printf -- '--npm-audit\n%s=%s\n' "${lockfile#./}" "$out/npm-audit-$index.json" >> "$out/args"
+          done <<< "$LOCKFILES"
+
+      # corepack, which ships with the Node installed above, downloads the pinned pnpm and checks its npm registry
+      # signature. pnpm 11 refuses to run under corepack at a version other than the project's packageManager pin;
+      # pm_on_fail=ignore lets the version given here run. pnpm audit exits 1 both when it finds advisories and when
+      # it fails, and GitHub runs this script with bash -e: capture the exit code, and leave telling the two apart to
+      # the issue script, which refuses pnpm's error report. Any other exit code means pnpm didn't run.
+      - name: Scan pnpm lockfiles with pnpm audit
+        if: inputs.pnpm-lockfiles != ''
+        env:
+          LOCKFILES: ${{ inputs.pnpm-lockfiles }}
+          PNPM_VERSION: ${{ inputs.pnpm-version }}
+          COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
+          pnpm_config_pm_on_fail: ignore
+        run: |
+          set -uo pipefail
+          if ! printf '%s' "$PNPM_VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::pnpm-version must be an exact release, such as 11.20.0"
+            exit 1
+          fi
+          out="$RUNNER_TEMP/scan-out"
+          mkdir -p "$out"
+          index=0
+          while IFS= read -r lockfile; do
+            [ -n "$lockfile" ] || continue
+            index=$((index + 1))
+            code=0
+            (cd "$(dirname "$lockfile")" && corepack "pnpm@${PNPM_VERSION}" audit --json) > "$out/pnpm-audit-$index.json" \
+              || code=$?
+            if [ "$code" -ne 0 ] && [ "$code" -ne 1 ]; then
+              echo "::error::pnpm audit failed with exit code $code for $lockfile"
+              exit "$code"
+            fi
+            printf -- '--pnpm-audit\n%s=%s\n' "${lockfile#./}" "$out/pnpm-audit-$index.json" >> "$out/args"
           done <<< "$LOCKFILES"
 
       - name: Install Bun

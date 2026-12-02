@@ -11,14 +11,18 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 - A reusable security scan workflow, `.github/workflows/security-scan.yml` (`workflow_call`), and its issue
   script `scripts/security-issues.mjs`.
-  - A repository calls it to scan its dependencies with cargo deny, npm audit, bun audit and govulncheck, each
-    selected by an input. It keeps one GitHub issue per advisory and package, labelled `security` and
+  - A repository calls it to scan its dependencies with cargo deny, npm audit, pnpm audit, bun audit and
+    govulncheck, each selected by an input. It keeps one GitHub issue per advisory and package, labelled `security` and
     `severity:<level>`, and closes the issue when the advisory is gone.
   - Advisories in deny.toml's ignore list get no issue.
   - A scan that fails fails the job instead of closing issues, including a govulncheck run that can't build a
     module.
   - A bun audit that finds advisories (exit 1) is a result: the scan goes on and files them. Only another exit
     code fails the job.
+  - pnpm audit scans the lockfiles in `pnpm-lockfiles` with the exact pnpm release in `pnpm-version` (default
+    `11.20.0`, run through corepack). Its advisories file issues the same way as npm audit's, so an advisory
+    keeps its issue when a project moves from npm to pnpm. pnpm exits 1 both for findings and for its own
+    errors, so its error report fails the job and a findings report is filed.
   - The caller passes `mode: plan` from a read-only job and `mode: sync` from a main-only job with
     `issues: write`. The workflow refuses a sync off main and runs nothing outside the `repository` it names.
   - See `docs/security-scan.md` for a caller.

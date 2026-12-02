@@ -69,6 +69,34 @@ describe("the shared security scan's scanner steps", () => {
     assert.equal(args, "");
   });
 
+  // pnpm audit exits 1 both for findings and for its own errors; the issue script reads the report to tell them apart.
+  const pnpmEnv = { LOCKFILES: "ui/pnpm-lock.yaml\nweb/pnpm-lock.yaml", PNPM_VERSION: "11.20.0" };
+  it("runs the pinned pnpm in each lockfile's directory and passes its output on when it exits 1", () => {
+    const fakes = 'corepack() { echo "$1 $2 $3 $(basename "$PWD")" >&2; echo \'{"advisories":{}}\'; return 1; }';
+    const { status, args, stderr } = runStep("Scan pnpm lockfiles with pnpm audit", fakes, pnpmEnv, ["ui", "web"]);
+    assert.equal(status, 0, stderr);
+    assert.match(stderr, /pnpm@11\.20\.0 audit --json ui\npnpm@11\.20\.0 audit --json web/u);
+    assert.match(args, /--pnpm-audit\nui\/pnpm-lock\.yaml=.*\n--pnpm-audit\nweb\/pnpm-lock\.yaml=/u);
+  });
+
+  it("fails the job when pnpm can't start", () => {
+    const fakes = 'corepack() { echo "signature mismatch" >&2; return 127; }';
+    const { status, stdout, args } = runStep("Scan pnpm lockfiles with pnpm audit", fakes, pnpmEnv, ["ui", "web"]);
+    assert.equal(status, 127);
+    assert.match(stdout, /::error::pnpm audit failed with exit code 127 for ui\/pnpm-lock\.yaml/u);
+    assert.equal(args, "");
+  });
+
+  it("refuses a pnpm version that isn't an exact release", () => {
+    for (const version of ["latest", "11", "^11.20.0", "11.20.0 --registry=http://x.test"]) {
+      const fakes = 'corepack() { echo \'{"advisories":{}}\'; }';
+      const { status, stdout } = runStep("Scan pnpm lockfiles with pnpm audit", fakes, { ...pnpmEnv, PNPM_VERSION: version },
+        ["ui", "web"]);
+      assert.notEqual(status, 0, version);
+      assert.match(stdout, /::error::pnpm-version must be an exact release/u);
+    }
+  });
+
   // govulncheck exits 0 in -json mode whatever it finds, so any other exit is a failed scan.
   const fakeGo = (failingModule: string) => [
     "go() {",
