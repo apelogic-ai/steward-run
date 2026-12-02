@@ -204,8 +204,9 @@ jobs:
         with:
           go-version: stable
 
-      # govulncheck exits 0 in -json mode whatever it finds; the issue script refuses output without its config
-      # record, so a run that didn't start fails the job.
+      # govulncheck exits 0 in -json mode whatever it finds, so any other exit is a failed scan (a module that
+      # doesn't build, for example). It fails the job: a module the scan couldn't read must not look clean and close
+      # its issues.
       - name: Scan Go modules with govulncheck
         if: inputs.go-modules != ''
         env:
@@ -216,13 +217,18 @@ jobs:
           out="$RUNNER_TEMP/scan-out"
           mkdir -p "$out"
           index=0
+          failed=0
           while IFS= read -r gomod; do
             [ -n "$gomod" ] || continue
             index=$((index + 1))
-            (cd "$(dirname "$gomod")" && go run "golang.org/x/vuln/cmd/govulncheck@${GOVULNCHECK_VERSION}" -json ./...) \
-              > "$out/govulncheck-$index.json" || echo "govulncheck exited with $? for $gomod"
+            if ! (cd "$(dirname "$gomod")" && go run "golang.org/x/vuln/cmd/govulncheck@${GOVULNCHECK_VERSION}" -json ./...) \
+              > "$out/govulncheck-$index.json"; then
+              echo "::error::govulncheck could not scan $gomod"
+              failed=1
+            fi
             printf -- '--govulncheck\n%s=%s\n' "${gomod#./}" "$out/govulncheck-$index.json" >> "$out/args"
           done <<< "$MODULES"
+          exit "$failed"
 
       - name: Plan or sync security issues
         env:

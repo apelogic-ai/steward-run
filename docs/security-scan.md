@@ -18,8 +18,8 @@ one GitHub issue per advisory and package. It describes the workflow as of the f
   - It edits or closes only issues its own bot account opened.
 - **Ignored advisories:** advisories in deny.toml's `ignore` list are logged as ignored and get no issue.
 - **Failed scans:** a scan that didn't finish fails the job instead of closing issues. That covers cargo deny
-  output without its summary, npm or bun output that isn't an audit report, and govulncheck output without its
-  config record.
+  output without its summary, npm or bun output that isn't an audit report, and a govulncheck run that exits
+  with an error, such as a module that doesn't build.
 
 ## Calling it
 
@@ -65,7 +65,7 @@ jobs:
       npm-lockfiles: ui/package-lock.json
       go-modules: |
         go.mod
-        api/go.mod
+        tools/go.mod
 
   sync:
     if: >-
@@ -83,7 +83,7 @@ jobs:
       npm-lockfiles: ui/package-lock.json
       go-modules: |
         go.mod
-        api/go.mod
+        tools/go.mod
 ```
 
 Pass the same commit SHA in `uses:` and in `scan-ref`. The workflow checks out its issue script from
