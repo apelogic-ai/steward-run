@@ -1,0 +1,43 @@
+{
+  "config": {
+    "protocol_version": "v1.0.0",
+    "scanner_name": "govulncheck",
+    "scanner_version": "v1.10.0",
+    "db": "https://vuln.go.dev",
+    "go_version": "go1.23.6",
+    "scan_level": "symbol",
+    "scan_mode": "source"
+  }
+}
+{
+  "osv": {
+    "id": "GO-2024-2687",
+    "summary": "HTTP/2 CONTINUATION flood in net/http",
+    "aliases": ["CVE-2023-45288", "GHSA-4v7x-pqxf-cx7m"],
+    "references": [{ "type": "REPORT", "url": "https://go.dev/issue/65051" }]
+  }
+}
+{
+  "finding": {
+    "osv": "GO-2024-2687",
+    "fixed_version": "v0.23.0",
+    "trace": [{ "module": "golang.org/x/net", "version": "v0.17.0" }]
+  }
+}
+{
+  "finding": {
+    "osv": "GO-2024-2687",
+    "fixed_version": "v0.23.0",
+    "trace": [
+      { "module": "golang.org/x/net", "version": "v0.17.0", "package": "golang.org/x/net/http2", "function": "ServeConn", "receiver": "*Server" },
+      { "module": "github.com/apelogic-ai/sample-orders-service", "package": "github.com/apelogic-ai/sample-orders-service", "function": "NewHandler" }
+    ]
+  }
+}
+{
+  "finding": {
+    "osv": "GO-2025-3503",
+    "fixed_version": "v0.36.0",
+    "trace": [{ "module": "golang.org/x/net", "version": "v0.17.0", "package": "golang.org/x/net/http/httpproxy" }]
+  }
+}
