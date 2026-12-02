@@ -7,6 +7,19 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- A reusable security scan workflow, `.github/workflows/security-scan.yml` (`workflow_call`), and its issue
+  script `scripts/security-issues.mjs`.
+  - A repository calls it to scan its dependencies with cargo deny, npm audit, bun audit and govulncheck, each
+    selected by an input. It keeps one GitHub issue per advisory and package, labelled `security` and
+    `severity:<level>`, and closes the issue when the advisory is gone.
+  - Advisories in deny.toml's ignore list get no issue.
+  - The caller passes `mode: plan` from a read-only job and `mode: sync` from a main-only job with
+    `issues: write`. The workflow refuses a sync off main and runs nothing outside the `repository` it names.
+  - See `docs/security-scan.md` for a caller.
+  - No change to the action or its release artifacts.
+
 ### Fixed
 
 - Steward's bounded runtime failure reasons now map to specific `failure-category` values instead

@@ -1,0 +1,236 @@
+name: Security scan (reusable)
+
+# A repository calls this workflow to scan its dependencies and keep one GitHub issue per advisory and package,
+# labelled `security` and `severity:<level>`: it opens the issue, keeps it current, and closes it when a scan no
+# longer finds the advisory. Scanners run only for the inputs given: cargo deny (with deny.toml's ignore list),
+# npm audit, bun audit and govulncheck. See docs/security-scan.md for a caller.
+#
+# Write access is split by the caller: a plan job with `contents: read` passes `mode: plan` (pull requests and
+# any ref other than main), and a sync job with `issues: write` passes `mode: sync` (main only). This workflow
+# declares no permissions of its own, so its token is exactly what the calling job granted; it refuses a sync
+# off main or from a pull request, and runs nothing outside `repository`, so mirrors and forks that copy the
+# caller's workflows don't scan or open issues. Inputs reach scripts through env only.
+
+on:
+  workflow_call:
+    inputs:
+      repository:
+        description: The only repository this scan runs in, as owner/name.
+        required: true
+        type: string
+      mode:
+        description: "plan prints what would change; sync changes issues (main only)."
+        required: true
+        type: string
+      scan-ref:
+        description: The full steward-run commit SHA this workflow is called at; its issue script is used.
+        required: true
+        type: string
+      cargo-manifests:
+        description: Cargo.toml paths to scan with cargo deny, one per line.
+        required: false
+        type: string
+        default: ""
+      deny-config:
+        description: The deny.toml cargo deny uses; its ignore list is reported as ignored.
+        required: false
+        type: string
+        default: deny.toml
+      cargo-deny-version:
+        description: The cargo-deny release to install, checksum-verified.
+        required: false
+        type: string
+        default: "0.20.2"
+      npm-lockfiles:
+        description: package-lock.json paths to scan with npm audit, one per line.
+        required: false
+        type: string
+        default: ""
+      bun-lockfile:
+        description: A bun.lock path to scan with bun audit.
+        required: false
+        type: string
+        default: ""
+      bun-version:
+        description: The Bun version for bun audit.
+        required: false
+        type: string
+        default: "1.2.21"
+      go-modules:
+        description: go.mod paths to scan with govulncheck, one per line.
+        required: false
+        type: string
+        default: ""
+      govulncheck-version:
+        description: The govulncheck release to run.
+        required: false
+        type: string
+        default: v1.10.0
+
+jobs:
+  scan:
+    name: security scan / ${{ inputs.mode }}
+    if: github.repository == inputs.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check the mode and the ref
+        env:
+          MODE: ${{ inputs.mode }}
+          SCAN_REF: ${{ inputs.scan-ref }}
+          REF: ${{ github.ref }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          case "$MODE" in
+            plan) ;;
+            sync)
+              if [ "$REF" != "refs/heads/main" ] || [ "$EVENT" = "pull_request" ] || [ "$EVENT" = "pull_request_target" ]; then
+                echo "::error::mode sync runs only on main, never for a pull request"
+                exit 1
+              fi ;;
+            *) echo "::error::mode must be plan or sync"; exit 1 ;;
+          esac
+          if ! printf '%s' "$SCAN_REF" | grep -Eq '^[0-9a-f]{40}$'; then
+            echo "::error::scan-ref must be the full steward-run commit SHA this workflow is called at"
+            exit 1
+          fi
+
+      - name: Check out the repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Check out the issue script
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          repository: apelogic-ai/steward-run
+          ref: ${{ inputs.scan-ref }}
+          path: .steward-run-scan
+          persist-credentials: false
+          sparse-checkout: scripts/security-issues.mjs
+          sparse-checkout-cone-mode: false
+
+      - name: Install Node
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24.21.0
+
+      - name: Install cargo-deny
+        if: inputs.cargo-manifests != ''
+        env:
+          CARGO_DENY_VERSION: ${{ inputs.cargo-deny-version }}
+        run: |
+          set -euo pipefail
+          tools="$RUNNER_TEMP/scan-tools"
+          mkdir -p "$tools"
+          asset="cargo-deny-${CARGO_DENY_VERSION}-x86_64-unknown-linux-musl.tar.gz"
+          url="https://github.com/EmbarkStudios/cargo-deny/releases/download/${CARGO_DENY_VERSION}"
+          curl --fail --location --silent --show-error --retry 5 --output "$tools/$asset" "$url/$asset"
+          curl --fail --location --silent --show-error --retry 5 --output "$tools/$asset.sha256" "$url/$asset.sha256"
+          echo "$(cut -d ' ' -f 1 "$tools/$asset.sha256")  $tools/$asset" | sha256sum --check -
+          tar --extract --gzip --strip-components=1 --file "$tools/$asset" --directory "$tools"
+          echo "$tools" >> "$GITHUB_PATH"
+          # With no argument, rustup installs the toolchain the repository's rust-toolchain.toml names, if any.
+          rustup toolchain install --profile minimal
+
+      # cargo deny exits non-zero when it finds an advisory. The issue script refuses output that has no summary
+      # record, so a run that failed to finish fails the job instead of closing issues.
+      - name: Scan Cargo lockfiles with cargo deny
+        if: inputs.cargo-manifests != ''
+        env:
+          MANIFESTS: ${{ inputs.cargo-manifests }}
+          DENY_CONFIG: ${{ inputs.deny-config }}
+        run: |
+          set -uo pipefail
+          out="$RUNNER_TEMP/scan-out"
+          mkdir -p "$out"
+          index=0
+          while IFS= read -r manifest; do
+            [ -n "$manifest" ] || continue
+            index=$((index + 1))
+            lockfile="$(dirname "$manifest")/Cargo.lock"
+            lockfile="${lockfile#./}"
+            config=()
+            [ -f "$DENY_CONFIG" ] && config=(--config "$DENY_CONFIG")
+            cargo deny --log-level info --manifest-path "$manifest" "${config[@]}" --format json \
+              check advisories 2>"$out/cargo-deny-$index.jsonl" >/dev/null \
+              || echo "cargo deny exited with $? for $manifest"
+            printf -- '--cargo-deny\n%s=%s\n' "$lockfile" "$out/cargo-deny-$index.jsonl" >> "$out/args"
+          done <<< "$MANIFESTS"
+
+      # npm audit exits 1 when it finds advisories; the issue script refuses output that isn't an audit report.
+      - name: Scan npm lockfiles with npm audit
+        if: inputs.npm-lockfiles != ''
+        env:
+          LOCKFILES: ${{ inputs.npm-lockfiles }}
+        run: |
+          set -uo pipefail
+          out="$RUNNER_TEMP/scan-out"
+          mkdir -p "$out"
+          index=0
+          while IFS= read -r lockfile; do
+            [ -n "$lockfile" ] || continue
+            index=$((index + 1))
+            (cd "$(dirname "$lockfile")" && npm audit --json --package-lock-only) > "$out/npm-audit-$index.json" \
+              || echo "npm audit exited with $? for $lockfile"
+            printf -- '--npm-audit\n%s=%s\n' "${lockfile#./}" "$out/npm-audit-$index.json" >> "$out/args"
+          done <<< "$LOCKFILES"
+
+      - name: Install Bun
+        if: inputs.bun-lockfile != ''
+        uses: oven-sh/setup-bun@ecf28ddc73e819eb6fa29df6b34ef8921c743461 # v2.1.3
+        with:
+          bun-version: ${{ inputs.bun-version }}
+
+      - name: Scan a bun lockfile with bun audit
+        if: inputs.bun-lockfile != ''
+        env:
+          LOCKFILE: ${{ inputs.bun-lockfile }}
+        run: |
+          set -uo pipefail
+          out="$RUNNER_TEMP/scan-out"
+          mkdir -p "$out"
+          (cd "$(dirname "$LOCKFILE")" && bun audit --json) > "$out/bun-audit.json"
+          code=$?
+          if [ "$code" -ne 0 ] && [ "$code" -ne 1 ]; then
+            echo "::error::bun audit failed with exit code $code"
+            exit "$code"
+          fi
+          printf -- '--bun-audit\n%s=%s\n' "${LOCKFILE#./}" "$out/bun-audit.json" >> "$out/args"
+
+      - name: Install Go
+        if: inputs.go-modules != ''
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+        with:
+          go-version: stable
+
+      # govulncheck exits 0 in -json mode whatever it finds; the issue script refuses output without its config
+      # record, so a run that didn't start fails the job.
+      - name: Scan Go modules with govulncheck
+        if: inputs.go-modules != ''
+        env:
+          MODULES: ${{ inputs.go-modules }}
+          GOVULNCHECK_VERSION: ${{ inputs.govulncheck-version }}
+        run: |
+          set -uo pipefail
+          out="$RUNNER_TEMP/scan-out"
+          mkdir -p "$out"
+          index=0
+          while IFS= read -r gomod; do
+            [ -n "$gomod" ] || continue
+            index=$((index + 1))
+            (cd "$(dirname "$gomod")" && go run "golang.org/x/vuln/cmd/govulncheck@${GOVULNCHECK_VERSION}" -json ./...) \
+              > "$out/govulncheck-$index.json" || echo "govulncheck exited with $? for $gomod"
+            printf -- '--govulncheck\n%s=%s\n' "${gomod#./}" "$out/govulncheck-$index.json" >> "$out/args"
+          done <<< "$MODULES"
+
+      - name: Plan or sync security issues
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          DRY_RUN: ${{ inputs.mode == 'plan' }}
+          DENY_CONFIG: ${{ inputs.deny-config }}
+        run: |
+          set -euo pipefail
+          args=()
+          while IFS= read -r arg; do args+=("$arg"); done < "$RUNNER_TEMP/scan-out/args"
+          node .steward-run-scan/scripts/security-issues.mjs --deny-config "$DENY_CONFIG" "${args[@]}"
