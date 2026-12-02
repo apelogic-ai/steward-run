@@ -37,6 +37,7 @@ export function parseCargoDeny(text: string, lockfile: string, ignores: Set<stri
 { findings: Finding[]; ignored: IgnoredAdvisory[] };
 export function parseBunAudit(output: unknown, lockfile: string): Finding[];
 export function parseNpmAudit(output: unknown, lockfile: string): Finding[];
+export function parsePnpmAudit(output: unknown, lockfile: string): Finding[];
 export function parseGovulncheck(text: string, gomod: string): Finding[];
 export function mergeFindings(findings: Finding[]): Finding[];
 export function issueTitle(finding: Finding): string;
