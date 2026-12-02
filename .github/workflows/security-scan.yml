@@ -190,8 +190,10 @@ jobs:
           set -uo pipefail
           out="$RUNNER_TEMP/scan-out"
           mkdir -p "$out"
-          (cd "$(dirname "$LOCKFILE")" && bun audit --json) > "$out/bun-audit.json"
-          code=$?
+          # bun audit exits 1 when it finds advisories, and GitHub runs this script with bash -e: capture the exit
+          # code instead of stopping on it. Anything but 0 or 1 is a scanner error.
+          code=0
+          (cd "$(dirname "$LOCKFILE")" && bun audit --json) > "$out/bun-audit.json" || code=$?
           if [ "$code" -ne 0 ] && [ "$code" -ne 1 ]; then
             echo "::error::bun audit failed with exit code $code"
             exit "$code"
