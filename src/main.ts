@@ -25,7 +25,9 @@ import {
   type FailureMetadata,
 } from "./failure-metadata.js";
 import { identityExchangeTokenProvider } from "./identity-exchange.js";
-import { agentCoreRunFor, runOnAgentCore, taskSource } from "./agentcore-backend.js";
+import {
+  agentCoreRunFor, cancelRecordedAgentCoreRun, recordedAgentCoreRun, runOnAgentCore, taskSource,
+} from "./agentcore-backend.js";
 import { createIdempotencyKey, runWorkflow, type TaskClient } from "./lifecycle.js";
 import { oidcTokenProvider } from "./oidc.js";
 import { StewardClient, StewardRequestFailure } from "./steward-client.js";
@@ -235,6 +237,19 @@ async function cancelRecordedTask(): Promise<void> {
     cancelFailureNotice(": the recorded Steward Task could not be read");
     return;
   }
+  // A run the AgentCore backend recorded (agentcore:<run id>) is cancelled through the platform.
+  const agentCoreRun = recordedAgentCoreRun(recorded);
+  if (agentCoreRun !== undefined) {
+    await cancelRecordedAgentCoreRun(agentCoreRun, readActionConfig(process.env), requiredEnvironment("GITHUB_WORKSPACE"), {
+      environment: process.env,
+      fetch,
+      cancelStateFile: stateFile,
+      writeAnnotation: async (level, title, value) => {
+        process.stdout.write(`::${level} title=${commandProperty(title)}::${commandData(value)}\n`);
+      },
+    }).catch(() => cancelFailureNotice(`: the recorded AgentCore run could not be cancelled`));
+    return;
+  }
   const taskUid = recorded.endsWith("\n") ? recorded.slice(0, -1) : recorded;
   if (!taskUidPattern.test(taskUid)) {
     cancelFailureNotice(": the recorded value is not a Steward Task UID");
@@ -307,8 +322,17 @@ export async function main(args: readonly string[] = process.argv.slice(2)): Pro
         environment: process.env,
         fetch,
         now: Date.now,
-        wait: (milliseconds) => new Promise((resolveWait) => { setTimeout(resolveWait, milliseconds); }),
+        // The wait between polls ends at once when the job is stopped, so the run is cancelled straight away.
+        wait: (milliseconds) => new Promise((resolveWait, rejectWait) => {
+          if (controller.signal.aborted) { rejectWait(new Error("stopped")); return; }
+          const timer = setTimeout(resolveWait, milliseconds);
+          controller.signal.addEventListener("abort", () => { clearTimeout(timer); rejectWait(new Error("stopped")); },
+            { once: true });
+        }),
         idempotencyKey,
+        stopped: () => stopped,
+        ...(process.env.STEWARD_RUN_CANCEL_STATE_FILE?.trim()
+          ? { cancelStateFile: process.env.STEWARD_RUN_CANCEL_STATE_FILE.trim() } : {}),
         setOutput: setActionOutput,
         writeAnnotation: async (level, title, value) => {
           process.stdout.write(`::${level} title=${commandProperty(title)}::${commandData(value)}\n`);

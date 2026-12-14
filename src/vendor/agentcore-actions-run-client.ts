@@ -76,6 +76,7 @@ const refusalMessages: Record<string, string> = {
   invalid_request: "the platform refused the action request",
   invalid_timeout: "timeout must be a positive whole number",
   invalid_budget: "budget must be a positive number",
+  run_not_yours: "this run was started by another workflow run",
 };
 
 export function required(value: string | undefined, message: string): string {
@@ -274,3 +275,18 @@ export async function runOnPlatform(
   }
   return current;
 }
+
+/**
+ * Cancels a run this workflow started (DELETE on its own URL), as when the job is stopped. The platform stops it as any
+ * stopped run, or answers a finished run with its final state; another workflow is refused. Returns the run's view.
+ */
+export async function cancelPlatformRun(
+  config: PlatformConfig,
+  runId: string,
+  dependencies: Pick<PlatformClientDependencies, "fetch">,
+): Promise<RunView> {
+  if (!INVOCATION_ID.test(runId)) throw new PlatformRequestError("run id is not a platform run id");
+  const url = new URL(`/api/actions/runs/${runId}`, config.platform).toString();
+  return runView(await platformRequest(config, dependencies.fetch, url, { method: "DELETE" }), config.platform, false, runId);
+}
+

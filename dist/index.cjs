@@ -16332,7 +16332,7 @@ var require_snapshot_utils = __commonJS({
 var require_snapshot_recorder = __commonJS({
   "node_modules/undici/lib/mock/snapshot-recorder.js"(exports2, module2) {
     "use strict";
-    var { writeFile: writeFile2, readFile: readFile6, mkdir: mkdir2 } = require("node:fs/promises");
+    var { writeFile: writeFile3, readFile: readFile6, mkdir: mkdir2 } = require("node:fs/promises");
     var { dirname: dirname2, resolve: resolve3 } = require("node:path");
     var { setTimeout: setTimeout2, clearTimeout: clearTimeout2 } = require("node:timers");
     var { InvalidArgumentError, UndiciError } = require_errors2();
@@ -16569,7 +16569,7 @@ var require_snapshot_recorder = __commonJS({
           hash,
           snapshot
         }));
-        await writeFile2(resolvedPath, JSON.stringify(data, null, 2), { flush: true });
+        await writeFile3(resolvedPath, JSON.stringify(data, null, 2), { flush: true });
       }
       /**
        * Clears all recorded snapshots
@@ -30139,7 +30139,8 @@ var refusalMessages = {
   role_required: "Choose the role this run acts as.",
   invalid_request: "the platform refused the action request",
   invalid_timeout: "timeout must be a positive whole number",
-  invalid_budget: "budget must be a positive number"
+  invalid_budget: "budget must be a positive number",
+  run_not_yours: "this run was started by another workflow run"
 };
 function required2(value, message) {
   const trimmed = value?.trim();
@@ -30314,8 +30315,15 @@ async function runOnPlatform(config, run, dependencies) {
   }
   return current;
 }
+async function cancelPlatformRun(config, runId, dependencies) {
+  if (!INVOCATION_ID.test(runId)) throw new PlatformRequestError("run id is not a platform run id");
+  const url = new URL(`/api/actions/runs/${runId}`, config.platform).toString();
+  return runView(await platformRequest(config, dependencies.fetch, url, { method: "DELETE" }), config.platform, false, runId);
+}
 
 // src/agentcore-backend.ts
+var RECORD_PREFIX = "agentcore:";
+var RUN_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-8[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u;
 var BACKEND_CONFIG_PATH = ".hypershell/steward-run.json";
 var SOURCE_KEYS = ["workflow", "invocation-path", "package-path"];
 var RUN_KEYS = /* @__PURE__ */ new Set([
@@ -30376,7 +30384,6 @@ function mappedRun(entry, index, platform) {
   }
   const kind = sources[0];
   const agent = text(value.agent, "agent", where);
-  if (Buffer.byteLength(agent, "utf8") > 80) throw new BackendConfigurationError(`${where}: agent must be at most 80 UTF-8 bytes`);
   const timeout = value["timeout-seconds"];
   if (timeout !== void 0 && (!Number.isSafeInteger(timeout) || timeout < 1)) {
     throw new BackendConfigurationError(`${where}: timeout-seconds must be a positive whole number`);
@@ -30442,6 +30449,15 @@ var requestCategory = (status) => {
   if (status !== void 0 && status >= 500) return "dependency";
   return "transport";
 };
+var UNRECOGNIZED = [
+  /^GitHub Actions identity was refused by the platform$/u,
+  /^run is unavailable to this workflow$/u,
+  /^platform request failed \(HTTP \d+\)$/u
+];
+function recognizedCode(error) {
+  if (error.code === void 0 || !/^[a-z]+(?:_[a-z]+)*$/u.test(error.code)) return void 0;
+  return UNRECOGNIZED.some((pattern) => pattern.test(error.message)) ? void 0 : error.code;
+}
 function failure(metadata) {
   return new StewardRunFailure({ version: FAILURE_METADATA_VERSION, ...metadata });
 }
@@ -30463,9 +30479,11 @@ async function runOnAgentCore(config, workspace, run, dependencies) {
       }
     })();
     let created = false;
+    let runId;
+    const platformConfig = { platform: run.platform, oidcUrl: oidc.url, oidcRequestToken: oidc.requestToken };
     let view;
     try {
-      view = await runOnPlatform({ platform: run.platform, oidcUrl: oidc.url, oidcRequestToken: oidc.requestToken }, {
+      view = await runOnPlatform(platformConfig, {
         agent: run.agent,
         role: run.role,
         // The runtime works on the repository's own checkout; the Task's declared inputs are named, not uploaded.
@@ -30484,35 +30502,52 @@ ${inputs.map((path) => `- ${path}`).join("\n")}
         wait: dependencies.wait,
         onCreated: async ({ id, runUrl }) => {
           created = true;
+          runId = id;
+          if (dependencies.cancelStateFile !== void 0) {
+            await (0, import_promises5.writeFile)(dependencies.cancelStateFile, `${RECORD_PREFIX}${id}
+`, { encoding: "utf8", flag: "wx" }).catch(() => dependencies.writeAnnotation(
+              "notice",
+              "AgentCore run cancel unavailable",
+              "The run could not be recorded for cancellation if this job is stopped."
+            ));
+          }
           await dependencies.setOutput("task-uid", id);
           await dependencies.setOutput("runtime-uid", "");
           await dependencies.writeAnnotation("notice", "AgentCore run", runUrl);
         }
       });
     } catch (error) {
+      if (dependencies.stopped() && runId !== void 0) {
+        await cancelRecordedRun(platformConfig, runId, dependencies);
+        await dependencies.setOutput("status", "cancelled");
+        throw failure({ phase: "cancelled", failureCategory: "cancelled", cleanupCategory: "not-required" });
+      }
       const stage = created ? "poll" : "submit";
       if (error instanceof PlatformRequestError) {
+        const code = recognizedCode(error);
         throw failure({
           phase: "unavailable",
           failureCategory: requestCategory(error.httpStatus),
           cleanupCategory: "not-required",
           requestStage: stage,
           ...error.httpStatus === void 0 ? {} : { httpStatus: error.httpStatus },
-          ...error.code === void 0 ? {} : { errorCode: error.code },
+          ...code === void 0 ? {} : { errorCode: code },
           failureReason: error.message
         });
       }
+      const deadline = /deadline/u.test(error.message);
       throw failure({
         phase: "unavailable",
-        failureCategory: /deadline/u.test(error.message) ? "timeout" : "transport",
+        failureCategory: deadline ? "timeout" : "transport",
         cleanupCategory: "not-required",
         requestStage: stage,
-        failureReason: error.message
+        failureReason: deadline ? "The AgentCore run didn't finish by its deadline." : "The AgentCore platform couldn't be reached or answered unexpectedly."
       });
     }
+    if (dependencies.cancelStateFile !== void 0) await (0, import_promises5.rm)(dependencies.cancelStateFile, { force: true }).catch(() => void 0);
     await dependencies.setOutput("status", view.status);
     if (view.status !== "succeeded") {
-      if (view.reason) await dependencies.writeAnnotation("error", "AgentCore run did not succeed", view.reason);
+      await dependencies.writeAnnotation("error", "AgentCore run did not succeed", view.status === "cancelled" ? "The AgentCore run was cancelled. Its page has the details." : "The AgentCore run failed. Its page has the details.");
       throw failure({
         phase: view.status === "cancelled" ? "cancelled" : "failed",
         failureCategory: view.status === "cancelled" ? "cancelled" : "execution",
@@ -30529,6 +30564,47 @@ ${inputs.map((path) => `- ${path}`).join("\n")}
     }
     throw error;
   }
+}
+async function cancelRecordedRun(config, runId, dependencies) {
+  try {
+    await cancelPlatformRun(config, runId, { fetch: dependencies.fetch });
+    if (dependencies.cancelStateFile !== void 0) await (0, import_promises5.rm)(dependencies.cancelStateFile, { force: true }).catch(() => void 0);
+    await dependencies.writeAnnotation("notice", "AgentCore run cancelled", `Cancelled AgentCore run ${runId}.`);
+    return true;
+  } catch {
+    await dependencies.writeAnnotation(
+      "notice",
+      "AgentCore run cancel failed",
+      `The AgentCore run ${runId} could not be cancelled; it ends at its deadline.`
+    );
+    return false;
+  }
+}
+function recordedAgentCoreRun(recorded) {
+  const value = recorded.endsWith("\n") ? recorded.slice(0, -1) : recorded;
+  if (!value.startsWith(RECORD_PREFIX)) return void 0;
+  const runId = value.slice(RECORD_PREFIX.length);
+  return RUN_ID.test(runId) ? runId : void 0;
+}
+async function cancelRecordedAgentCoreRun(runId, config, workspace, dependencies) {
+  let run;
+  let oidc;
+  try {
+    run = await agentCoreRunFor(workspace, taskSource(config));
+    oidc = oidcConfiguration(dependencies.environment);
+  } catch {
+    run = void 0;
+    oidc = void 0;
+  }
+  if (!run) {
+    await dependencies.writeAnnotation(
+      "notice",
+      "AgentCore run cancel failed",
+      `The AgentCore run ${runId} could not be cancelled; it ends at its deadline.`
+    );
+    return;
+  }
+  await cancelRecordedRun({ platform: run.platform, oidcUrl: oidc.url, oidcRequestToken: oidc.requestToken }, runId, dependencies);
 }
 
 // src/lifecycle.ts
@@ -31729,6 +31805,19 @@ async function cancelRecordedTask() {
     cancelFailureNotice(": the recorded Steward Task could not be read");
     return;
   }
+  const agentCoreRun = recordedAgentCoreRun(recorded);
+  if (agentCoreRun !== void 0) {
+    await cancelRecordedAgentCoreRun(agentCoreRun, readActionConfig(process.env), requiredEnvironment("GITHUB_WORKSPACE"), {
+      environment: process.env,
+      fetch,
+      cancelStateFile: stateFile,
+      writeAnnotation: async (level, title, value) => {
+        process.stdout.write(`::${level} title=${commandProperty(title)}::${commandData(value)}
+`);
+      }
+    }).catch(() => cancelFailureNotice(`: the recorded AgentCore run could not be cancelled`));
+    return;
+  }
   const taskUid = recorded.endsWith("\n") ? recorded.slice(0, -1) : recorded;
   if (!taskUidPattern.test(taskUid)) {
     cancelFailureNotice(": the recorded value is not a Steward Task UID");
@@ -31792,10 +31881,25 @@ async function main(args = process.argv.slice(2)) {
         environment: process.env,
         fetch,
         now: Date.now,
-        wait: (milliseconds) => new Promise((resolveWait) => {
-          setTimeout(resolveWait, milliseconds);
+        // The wait between polls ends at once when the job is stopped, so the run is cancelled straight away.
+        wait: (milliseconds) => new Promise((resolveWait, rejectWait) => {
+          if (controller.signal.aborted) {
+            rejectWait(new Error("stopped"));
+            return;
+          }
+          const timer = setTimeout(resolveWait, milliseconds);
+          controller.signal.addEventListener(
+            "abort",
+            () => {
+              clearTimeout(timer);
+              rejectWait(new Error("stopped"));
+            },
+            { once: true }
+          );
         }),
         idempotencyKey,
+        stopped: () => stopped,
+        ...process.env.STEWARD_RUN_CANCEL_STATE_FILE?.trim() ? { cancelStateFile: process.env.STEWARD_RUN_CANCEL_STATE_FILE.trim() } : {},
         setOutput: setActionOutput,
         writeAnnotation: async (level, title, value) => {
           process.stdout.write(`::${level} title=${commandProperty(title)}::${commandData(value)}

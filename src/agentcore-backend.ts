@@ -2,7 +2,7 @@
 // pipeline already passes (workflow, invocation-path or package-path) to an AgentCore agent and role. Without the file,
 // or with "backend": "steward", nothing here runs and the Steward path is unchanged. The pipeline YAML, the action's
 // inputs and its outputs stay the same; the AgentCore Actions run client is vendored unchanged (src/vendor/).
-import { lstat, readFile, realpath } from "node:fs/promises";
+import { lstat, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { isAbsolute, relative, resolve } from "node:path";
 import { Readable } from "node:stream";
 
@@ -10,8 +10,12 @@ import { parseWorkspacePaths, writeWorkspaceFile } from "./archive.js";
 import type { WorkflowConfig } from "./config.js";
 import { StewardRunFailure, type FailureMetadata, FAILURE_METADATA_VERSION } from "./failure-metadata.js";
 import {
-  PlatformRequestError, oidcConfiguration, platformOrigin, runOnPlatform,
+  PlatformRequestError, cancelPlatformRun, oidcConfiguration, platformOrigin, runOnPlatform,
 } from "./vendor/agentcore-actions-run-client.js";
+
+/** The cancel state file's record of an AgentCore run (a Steward Task is recorded as its bare UID). */
+const RECORD_PREFIX = "agentcore:";
+const RUN_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-8[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u;
 
 export const BACKEND_CONFIG_PATH = ".hypershell/steward-run.json";
 
@@ -88,8 +92,8 @@ function mappedRun(entry: unknown, index: number, platform: URL): { source: Task
     throw new BackendConfigurationError(`${where} must name exactly one of workflow, invocation-path or package-path`);
   }
   const kind = sources[0]!;
+  // The platform owns the agent name's limits and reports them; the declared value is sent as is.
   const agent = text(value.agent, "agent", where);
-  if (Buffer.byteLength(agent, "utf8") > 80) throw new BackendConfigurationError(`${where}: agent must be at most 80 UTF-8 bytes`);
   const timeout = value["timeout-seconds"];
   if (timeout !== undefined && (!Number.isSafeInteger(timeout) || (timeout as number) < 1)) {
     throw new BackendConfigurationError(`${where}: timeout-seconds must be a positive whole number`);
@@ -163,6 +167,10 @@ export interface AgentCoreDependencies {
   idempotencyKey: string;
   setOutput: (name: "task-uid" | "runtime-uid" | "status", value: string) => Promise<void>;
   writeAnnotation: (level: "error" | "notice", title: string, value: string) => Promise<void>;
+  /** The action's cancel state file: the created run is recorded there for the final step, and cleared when it ends. */
+  cancelStateFile?: string;
+  /** Whether the job is being stopped (SIGINT or SIGTERM); the wait between polls ends early then. */
+  stopped: () => boolean;
 }
 
 const requestCategory = (status: number | undefined): FailureMetadata["failureCategory"] => {
@@ -173,6 +181,20 @@ const requestCategory = (status: number | undefined): FailureMetadata["failureCa
   if (status !== undefined && status >= 500) return "dependency";
   return "transport";
 };
+
+// The client's own texts for an answer it doesn't recognize: a code alongside one of these isn't one it knows.
+const UNRECOGNIZED = [/^GitHub Actions identity was refused by the platform$/u, /^run is unavailable to this workflow$/u,
+  /^platform request failed \(HTTP \d+\)$/u];
+
+/**
+ * A platform refusal code worth reporting: one the vendored client recognized (it gave that code's fixed text) and
+ * shaped like the platform's codes (lower-case words joined by underscores). Anything else, such as a value echoing
+ * the bearer or the prompt, is omitted.
+ */
+function recognizedCode(error: PlatformRequestError): string | undefined {
+  if (error.code === undefined || !/^[a-z]+(?:_[a-z]+)*$/u.test(error.code)) return undefined;
+  return UNRECOGNIZED.some((pattern) => pattern.test(error.message)) ? undefined : error.code;
+}
 
 function failure(metadata: Omit<FailureMetadata, "version">): StewardRunFailure {
   return new StewardRunFailure({ version: FAILURE_METADATA_VERSION, ...metadata });
@@ -204,9 +226,11 @@ export async function runOnAgentCore(
       }
     })();
     let created = false;
+    let runId: string | undefined;
+    const platformConfig = { platform: run.platform, oidcUrl: oidc.url, oidcRequestToken: oidc.requestToken };
     let view;
     try {
-      view = await runOnPlatform({ platform: run.platform, oidcUrl: oidc.url, oidcRequestToken: oidc.requestToken }, {
+      view = await runOnPlatform(platformConfig, {
         agent: run.agent,
         role: run.role,
         // The runtime works on the repository's own checkout; the Task's declared inputs are named, not uploaded.
@@ -221,29 +245,48 @@ export async function runOnAgentCore(
         wait: dependencies.wait,
         onCreated: async ({ id, runUrl }) => {
           created = true;
+          runId = id;
+          if (dependencies.cancelStateFile !== undefined) {
+            await writeFile(dependencies.cancelStateFile, `${RECORD_PREFIX}${id}\n`, { encoding: "utf8", flag: "wx" })
+              .catch(() => dependencies.writeAnnotation("notice", "AgentCore run cancel unavailable",
+                "The run could not be recorded for cancellation if this job is stopped."));
+          }
           await dependencies.setOutput("task-uid", id);
           await dependencies.setOutput("runtime-uid", "");
           await dependencies.writeAnnotation("notice", "AgentCore run", runUrl);
         },
       });
     } catch (error) {
+      // A stopped job cancels its run here; the action's final step retries from the record if this fails.
+      if (dependencies.stopped() && runId !== undefined) {
+        await cancelRecordedRun(platformConfig, runId, dependencies);
+        await dependencies.setOutput("status", "cancelled");
+        throw failure({ phase: "cancelled", failureCategory: "cancelled", cleanupCategory: "not-required" });
+      }
       const stage = created ? "poll" : "submit";
       if (error instanceof PlatformRequestError) {
+        const code = recognizedCode(error);
+        // The client's text is fixed (its own message for a recognized code, or a generic one), never the platform's.
         throw failure({
           phase: "unavailable", failureCategory: requestCategory(error.httpStatus), cleanupCategory: "not-required",
           requestStage: stage, ...(error.httpStatus === undefined ? {} : { httpStatus: error.httpStatus }),
-          ...(error.code === undefined ? {} : { errorCode: error.code }), failureReason: error.message,
+          ...(code === undefined ? {} : { errorCode: code }), failureReason: error.message,
         });
       }
-      // The client's own refusals (an invalid response, the deadline) and transport errors name no secret.
+      // Only fixed text: a transport error's or an invalid answer's own message isn't shown.
+      const deadline = /deadline/u.test((error as Error).message);
       throw failure({
-        phase: "unavailable", failureCategory: /deadline/u.test((error as Error).message) ? "timeout" : "transport",
-        cleanupCategory: "not-required", requestStage: stage, failureReason: (error as Error).message,
+        phase: "unavailable", failureCategory: deadline ? "timeout" : "transport", cleanupCategory: "not-required",
+        requestStage: stage, failureReason: deadline ? "The AgentCore run didn't finish by its deadline."
+          : "The AgentCore platform couldn't be reached or answered unexpectedly.",
       });
     }
+    if (dependencies.cancelStateFile !== undefined) await rm(dependencies.cancelStateFile, { force: true }).catch(() => undefined);
     await dependencies.setOutput("status", view.status);
     if (view.status !== "succeeded") {
-      if (view.reason) await dependencies.writeAnnotation("error", "AgentCore run did not succeed", view.reason);
+      // Fixed text only: the run's own reason can carry anything the run produced. Its details are on the run's page.
+      await dependencies.writeAnnotation("error", "AgentCore run did not succeed", view.status === "cancelled"
+        ? "The AgentCore run was cancelled. Its page has the details." : "The AgentCore run failed. Its page has the details.");
       throw failure({
         phase: view.status === "cancelled" ? "cancelled" : "failed",
         failureCategory: view.status === "cancelled" ? "cancelled" : "execution", cleanupCategory: "not-required",
@@ -260,3 +303,55 @@ export async function runOnAgentCore(
     throw error;
   }
 }
+
+/** Cancels a run this job created; on success its record is removed. Never throws: the run's own outcome stands. */
+async function cancelRecordedRun(
+  config: { platform: URL; oidcUrl: URL; oidcRequestToken: string },
+  runId: string,
+  dependencies: Pick<AgentCoreDependencies, "fetch" | "cancelStateFile" | "writeAnnotation">,
+): Promise<boolean> {
+  try {
+    await cancelPlatformRun(config, runId, { fetch: dependencies.fetch });
+    if (dependencies.cancelStateFile !== undefined) await rm(dependencies.cancelStateFile, { force: true }).catch(() => undefined);
+    await dependencies.writeAnnotation("notice", "AgentCore run cancelled", `Cancelled AgentCore run ${runId}.`);
+    return true;
+  } catch {
+    await dependencies.writeAnnotation("notice", "AgentCore run cancel failed",
+      `The AgentCore run ${runId} could not be cancelled; it ends at its deadline.`);
+    return false;
+  }
+}
+
+/** Whether the cancel state file's record is an AgentCore run's, and which. */
+export function recordedAgentCoreRun(recorded: string): string | undefined {
+  const value = recorded.endsWith("\n") ? recorded.slice(0, -1) : recorded;
+  if (!value.startsWith(RECORD_PREFIX)) return undefined;
+  const runId = value.slice(RECORD_PREFIX.length);
+  return RUN_ID.test(runId) ? runId : undefined;
+}
+
+/**
+ * The action's final step for an AgentCore run: cancels the run this job recorded (the job was stopped before the run
+ * ended), with the repository's own configuration for the platform. Never fails the step.
+ */
+export async function cancelRecordedAgentCoreRun(
+  runId: string, config: WorkflowConfig, workspace: string,
+  dependencies: Pick<AgentCoreDependencies, "environment" | "fetch" | "cancelStateFile" | "writeAnnotation">,
+): Promise<void> {
+  let run: AgentCoreRun | undefined;
+  let oidc: { url: URL; requestToken: string };
+  try {
+    run = await agentCoreRunFor(workspace, taskSource(config));
+    oidc = oidcConfiguration(dependencies.environment);
+  } catch {
+    run = undefined;
+    oidc = undefined as never;
+  }
+  if (!run) {
+    await dependencies.writeAnnotation("notice", "AgentCore run cancel failed",
+      `The AgentCore run ${runId} could not be cancelled; it ends at its deadline.`);
+    return;
+  }
+  await cancelRecordedRun({ platform: run.platform, oidcUrl: oidc.url, oidcRequestToken: oidc.requestToken }, runId, dependencies);
+}
+

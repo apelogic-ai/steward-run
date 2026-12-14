@@ -1,15 +1,16 @@
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, readFile, symlink, writeFile } from "node:fs/promises";
+import { access, mkdir, mkdtemp, readFile, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { parse } from "yaml";
 
 import {
-  BACKEND_CONFIG_PATH, BackendConfigurationError, agentCoreRunFor, runOnAgentCore, taskSource,
+  BACKEND_CONFIG_PATH, BackendConfigurationError, agentCoreRunFor, cancelRecordedAgentCoreRun, recordedAgentCoreRun,
+  runOnAgentCore, taskSource,
 } from "../src/agentcore-backend.ts";
 import { readActionConfig } from "../src/config.ts";
-import { StewardRunFailure } from "../src/failure-metadata.ts";
+import { StewardRunFailure, publishFailureMetadata } from "../src/failure-metadata.ts";
 
 const PLATFORM = "https://portal.example.test";
 const TOKEN_URL = "https://token.actions.example.test/oidc?request=1";
@@ -72,6 +73,7 @@ function dependencies(fetch: typeof globalThis.fetch) {
       idempotencyKey: "job-1:fix-check",
       setOutput: async (name: string, value: string) => { outputs[name] = value; },
       writeAnnotation: async (level: string, title: string, value: string) => { annotations.push(`${level} ${title}: ${value}`); },
+      stopped: () => false,
     },
   };
 }
@@ -165,7 +167,9 @@ test("a run that doesn't succeed fails the Task with its status and reason", asy
   await assert.rejects(runOnAgentCore(workflowConfig(), root, run!, deps.value),
     (error: unknown) => error instanceof StewardRunFailure && error.metadata.phase === "failed");
   assert.equal(deps.outputs.status, "failed");
-  assert.ok(deps.annotations.includes("error AgentCore run did not succeed: The agent stopped."));
+  // Fixed text only, never the run's own reason.
+  assert.ok(deps.annotations.includes("error AgentCore run did not succeed: The AgentCore run failed. Its page has the details."));
+  assert.doesNotMatch(deps.annotations.join("\n"), /The agent stopped/u);
 });
 
 // The same pipeline YAML on both backends: the customer pipeline's steward-run inputs, mapped to the action's
@@ -197,3 +201,113 @@ test("the customer pipeline's unchanged inputs run on AgentCore when the reposit
   // Without the file, the same configuration takes the Steward path.
   assert.equal(await agentCoreRunFor(await workspace(), taskSource(config)), undefined);
 });
+
+// Review of d48908e9: nothing the platform sends back (a code, a reason) carries the bearer or the prompt into the
+// job's log. Checked through the action's own failure publication.
+async function published(error: unknown): Promise<string> {
+  assert.ok(error instanceof StewardRunFailure);
+  const written: string[] = [];
+  await publishFailureMetadata(error.metadata, {
+    writeAnnotation: async (value, title) => { written.push(`${title ?? ""} ${value}`); },
+    writeStepSummary: async (value) => { written.push(value); },
+  });
+  return written.join("\n");
+}
+
+test("a platform code or reason that echoes the bearer or the prompt never reaches the log", async () => {
+  const root = await workspace(mapped());
+  const run = await agentCoreRunFor(root, source);
+  const echoes = [
+    new Response(JSON.stringify({ code: "oidc-secret-token" }), { status: 403 }),
+    new Response(JSON.stringify({ code: "fix_the_failing_check" }), { status: 403 }),
+  ];
+  for (const echo of echoes) {
+    const { fetch } = platform([echo]);
+    const deps = dependencies(fetch);
+    const error = await runOnAgentCore(workflowConfig(), root, run!, deps.value).catch((caught: unknown) => caught);
+    assert.ok(error instanceof StewardRunFailure);
+    assert.equal(error.metadata.errorCode, undefined);
+    const log = `${await published(error)}\n${deps.annotations.join("\n")}`;
+    assert.doesNotMatch(log, /oidc-secret-token|request-secret|fix_the_failing_check|Fix the failing check/u);
+  }
+  const { fetch } = platform([created(), finished("failed", { reason: "oidc-secret-token Fix the failing check." })]);
+  const deps = dependencies(fetch);
+  const error = await runOnAgentCore(workflowConfig(), root, run!, deps.value).catch((caught: unknown) => caught);
+  const log = `${await published(error)}\n${deps.annotations.join("\n")}`;
+  assert.doesNotMatch(log, /oidc-secret-token|Fix the failing check/u);
+});
+
+test("an agent name of any length reaches the platform, which reports its own limit", async () => {
+  const agent = "a".repeat(120);
+  const root = await workspace(mapped({ agent }));
+  const run = await agentCoreRunFor(root, source);
+  assert.equal(run?.agent, agent);
+  const { fetch, requests } = platform([new Response(JSON.stringify({ code: "invalid_request" }), { status: 400 })]);
+  const error = await runOnAgentCore(workflowConfig(), root, run!, dependencies(fetch).value).catch((caught: unknown) => caught);
+  assert.equal((JSON.parse(requests.find(({ body }) => body)!.body!) as { agent: string }).agent, agent);
+  assert.ok(error instanceof StewardRunFailure);
+  assert.equal(error.metadata.errorCode, "invalid_request");
+  assert.equal(error.metadata.httpStatus, 400);
+});
+
+// Review of d48908e9: the AgentCore path takes part in the action's cancellation contract.
+const exists = (path: string) => access(path).then(() => true, () => false);
+
+test("records the created run for the final step and clears the record when the run ends", async () => {
+  const root = await workspace(mapped());
+  const run = await agentCoreRunFor(root, source);
+  const stateFile = join(root, "cancel-state");
+  let recordedDuringRun = "";
+  const { fetch } = platform([created(), finished("succeeded", { result: "done" })]);
+  const deps = dependencies(async (input, init) => {
+    if (String(input).endsWith(`/api/actions/runs/${RUN_ID}`)) recordedDuringRun = await readFile(stateFile, "utf8");
+    return fetch(input, init);
+  });
+  await runOnAgentCore(workflowConfig(), root, run!, { ...deps.value, cancelStateFile: stateFile });
+  assert.equal(recordedDuringRun, `agentcore:${RUN_ID}\n`);
+  assert.equal(await exists(stateFile), false);
+});
+
+test("a stopped job cancels its run at once and reports it cancelled", async () => {
+  const root = await workspace(mapped());
+  const run = await agentCoreRunFor(root, source);
+  const stateFile = join(root, "cancel-state");
+  let stopped = false;
+  const { fetch, requests } = platform([created(), finished("running"),
+    finished("failed", { reason: "stopped_by_person" })]);
+  const deps = dependencies(fetch);
+  const error = await runOnAgentCore(workflowConfig(), root, run!, {
+    ...deps.value, cancelStateFile: stateFile, stopped: () => stopped,
+    // The job is stopped while the run is polled: the wait ends at once.
+    wait: async () => { stopped = true; throw new Error("stopped"); },
+  }).catch((caught: unknown) => caught);
+  assert.ok(error instanceof StewardRunFailure);
+  assert.equal(error.metadata.phase, "cancelled");
+  assert.equal(deps.outputs.status, "cancelled");
+  const cancel = requests.filter(({ url }) => url === `${PLATFORM}/api/actions/runs/${RUN_ID}`);
+  assert.ok(cancel.length >= 1, "the run is cancelled on its own URL");
+  assert.equal(await exists(stateFile), false);
+  assert.ok(deps.annotations.some((line) => line.includes(`Cancelled AgentCore run ${RUN_ID}`)));
+});
+
+test("the final step cancels a recorded AgentCore run and leaves a Steward record to the Steward path", async () => {
+  assert.equal(recordedAgentCoreRun(`agentcore:${RUN_ID}\n`), RUN_ID);
+  assert.equal(recordedAgentCoreRun("11111111-2222-4333-8444-555555555555\n"), undefined);
+  assert.equal(recordedAgentCoreRun("agentcore:../other\n"), undefined);
+  const root = await workspace(mapped());
+  const stateFile = join(root, "cancel-state");
+  await writeFile(stateFile, `agentcore:${RUN_ID}\n`);
+  const methods: string[] = [];
+  const { fetch } = platform([finished("failed", { reason: "stopped_by_person" })]);
+  const deps = dependencies(async (input, init) => {
+    if (String(input).includes("/api/actions/runs/")) methods.push(`${init?.method} ${String(input)}`);
+    return fetch(input, init);
+  });
+  await cancelRecordedAgentCoreRun(RUN_ID, workflowConfig() as Parameters<typeof cancelRecordedAgentCoreRun>[1], root,
+    { ...deps.value, cancelStateFile: stateFile });
+  assert.deepEqual(methods, [`DELETE ${PLATFORM}/api/actions/runs/${RUN_ID}`]);
+  assert.equal(await exists(stateFile), false);
+  const main = await readFile(new URL("../src/main.ts", import.meta.url), "utf8");
+  assert.match(main, /recordedAgentCoreRun\(recorded\)[\s\S]*cancelRecordedAgentCoreRun\(/u);
+});
+
