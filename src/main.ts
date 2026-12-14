@@ -25,6 +25,7 @@ import {
   type FailureMetadata,
 } from "./failure-metadata.js";
 import { identityExchangeTokenProvider } from "./identity-exchange.js";
+import { agentCoreRunFor, runOnAgentCore, taskSource } from "./agentcore-backend.js";
 import { createIdempotencyKey, runWorkflow, type TaskClient } from "./lifecycle.js";
 import { oidcTokenProvider } from "./oidc.js";
 import { StewardClient, StewardRequestFailure } from "./steward-client.js";
@@ -253,6 +254,10 @@ async function cancelRecordedTask(): Promise<void> {
   }
 }
 
+// GitHub workflow command escaping: data escapes %, CR and LF; a property also escapes : and ,.
+const commandData = (value: string) => value.replace(/%/gu, "%25").replace(/\r/gu, "%0D").replace(/\n/gu, "%0A");
+const commandProperty = (value: string) => commandData(value).replace(/:/gu, "%3A").replace(/,/gu, "%2C");
+
 export async function main(args: readonly string[] = process.argv.slice(2)): Promise<void> {
   const controller = new AbortController();
   const transports = new Set<CloseableFetch>();
@@ -294,6 +299,27 @@ export async function main(args: readonly string[] = process.argv.slice(2)): Pro
     }
     const config = readActionConfig(process.env);
     const idempotencyKey = explicitIdempotencyKey ?? createIdempotencyKey(process.env, config);
+    // A repository that opts in with .hypershell/steward-run.json runs its mapped AgentCore agent instead (the same
+    // pipeline YAML, inputs and outputs); without that file the Steward path below is unchanged.
+    const agentCore = await agentCoreRunFor(workspace, taskSource(config));
+    if (agentCore) {
+      await runOnAgentCore(config, workspace, agentCore, {
+        environment: process.env,
+        fetch,
+        now: Date.now,
+        wait: (milliseconds) => new Promise((resolveWait) => { setTimeout(resolveWait, milliseconds); }),
+        idempotencyKey,
+        setOutput: setActionOutput,
+        writeAnnotation: async (level, title, value) => {
+          process.stdout.write(`::${level} title=${commandProperty(title)}::${commandData(value)}\n`);
+        },
+      });
+      await setActionOutput("outcome", "success");
+      await setActionOutput("failure-category", "");
+      await setActionOutput("http-status", "");
+      await setActionOutput("error-code", "");
+      return;
+    }
     const client = await stewardClient(config, controller.signal, transports);
     const stateFile = process.env.STEWARD_RUN_CANCEL_STATE_FILE?.trim() || undefined;
     await runWorkflow(config, workspace, {

@@ -1,0 +1,199 @@
+import assert from "node:assert/strict";
+import { mkdir, mkdtemp, readFile, symlink, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import test from "node:test";
+import { parse } from "yaml";
+
+import {
+  BACKEND_CONFIG_PATH, BackendConfigurationError, agentCoreRunFor, runOnAgentCore, taskSource,
+} from "../src/agentcore-backend.ts";
+import { readActionConfig } from "../src/config.ts";
+import { StewardRunFailure } from "../src/failure-metadata.ts";
+
+const PLATFORM = "https://portal.example.test";
+const TOKEN_URL = "https://token.actions.example.test/oidc?request=1";
+const RUN_ID = "0f1e2d3c-4b5a-8697-8a9b-0c1d2e3f4a5b";
+const RUN_URL = `${PLATFORM}/conversations/${RUN_ID}`;
+
+async function workspace(config?: unknown): Promise<string> {
+  const root = await mkdtemp(join(tmpdir(), "steward-run-agentcore-"));
+  await mkdir(join(root, ".hypershell"));
+  await writeFile(join(root, "task.md"), "Fix the failing check.\n");
+  if (config !== undefined) {
+    await writeFile(join(root, BACKEND_CONFIG_PATH), typeof config === "string" ? config : JSON.stringify(config));
+  }
+  return root;
+}
+
+const mapped = (overrides: Record<string, unknown> = {}) => ({
+  backend: "agentcore",
+  "platform-url": PLATFORM,
+  runs: [{ workflow: "fix-check", agent: "developer-agent", role: "developer", "prompt-file": "task.md",
+    "result-output": "out/result.md", ...overrides }],
+});
+
+const source = { kind: "workflow" as const, value: "fix-check" };
+
+function platform(responses: Response[]) {
+  const requests: Array<{ url: string; body?: string; audience?: string | null }> = [];
+  const fetch: typeof globalThis.fetch = async (input: string | URL | Request, init?: RequestInit) => {
+    const url = String(input);
+    if (url.startsWith(TOKEN_URL)) {
+      requests.push({ url, audience: new URL(url).searchParams.get("audience") });
+      return new Response(JSON.stringify({ value: "oidc-secret-token" }), { status: 200 });
+    }
+    requests.push({ url, ...(typeof init?.body === "string" ? { body: init.body } : {}) });
+    const response = responses.shift();
+    if (!response) throw new Error(`unexpected request ${url}`);
+    return response;
+  };
+  return { fetch, requests };
+}
+
+const created = () => new Response(JSON.stringify({
+  id: RUN_ID, status: "queued", deadline: 2_000_000_000, run_url: RUN_URL, poll_url: `${PLATFORM}/api/actions/runs/${RUN_ID}`,
+}), { status: 202 });
+const finished = (status: string, extra: Record<string, unknown> = {}) => new Response(JSON.stringify({
+  id: RUN_ID, status, deadline: 2_000_000_000, run_url: RUN_URL, ...extra,
+}), { status: 200 });
+
+function dependencies(fetch: typeof globalThis.fetch) {
+  const outputs: Record<string, string> = {};
+  const annotations: string[] = [];
+  return {
+    outputs,
+    annotations,
+    value: {
+      environment: { ACTIONS_ID_TOKEN_REQUEST_URL: TOKEN_URL, ACTIONS_ID_TOKEN_REQUEST_TOKEN: "request-secret" },
+      fetch,
+      now: () => 0,
+      wait: async () => undefined,
+      idempotencyKey: "job-1:fix-check",
+      setOutput: async (name: string, value: string) => { outputs[name] = value; },
+      writeAnnotation: async (level: string, title: string, value: string) => { annotations.push(`${level} ${title}: ${value}`); },
+    },
+  };
+}
+
+const workflowConfig = (outputs = "out/result.md") => ({
+  workflow: "fix-check", inputPaths: "src/a.ts\nsrc/b.ts", outputPaths: outputs, apiUrl: "https://steward.example.test",
+});
+
+test("without the file, or with backend steward, the Steward path runs unchanged", async () => {
+  assert.equal(await agentCoreRunFor(await workspace(), source), undefined);
+  assert.equal(await agentCoreRunFor(await workspace({ backend: "steward" }), source), undefined);
+});
+
+test("an invalid or incomplete configuration is refused with a plain reason", async () => {
+  const refused = async (config: unknown, reason: RegExp) => {
+    await assert.rejects(agentCoreRunFor(await workspace(config), source),
+      (error: unknown) => error instanceof BackendConfigurationError && reason.test(error.message));
+  };
+  await refused("{not json", /is not valid JSON/u);
+  await refused({ backend: "other" }, /backend must be "agentcore" or "steward"/u);
+  await refused({ ...mapped(), extra: true }, /unknown keys: extra/u);
+  await refused({ ...mapped(), "platform-url": "http://portal.example.test" }, /platform-url must be an HTTPS origin/u);
+  await refused({ ...mapped(), runs: [] }, /runs must list at least one run/u);
+  await refused(mapped({ role: "" }), /role must be a non-empty string/u);
+  await refused(mapped({ workflow: undefined, "package-path": "p.json", "invocation-path": "i.json" }), /exactly one of/u);
+  await refused(mapped({ workflow: "another" }), /maps no run for workflow "fix-check"/u);
+});
+
+test("the configuration must be a regular file in the workspace, never a link", async () => {
+  const root = await workspace();
+  const elsewhere = await mkdtemp(join(tmpdir(), "steward-run-elsewhere-"));
+  await writeFile(join(elsewhere, "steward-run.json"), JSON.stringify(mapped()));
+  await symlink(join(elsewhere, "steward-run.json"), join(root, BACKEND_CONFIG_PATH));
+  await assert.rejects(agentCoreRunFor(root, source), BackendConfigurationError);
+});
+
+test("runs the mapped agent with the platform origin as the OIDC audience and writes the result output", async () => {
+  const root = await workspace(mapped());
+  const run = await agentCoreRunFor(root, source);
+  assert.ok(run);
+  const { fetch, requests } = platform([created(), finished("succeeded", { result: "All checks pass." })]);
+  const deps = dependencies(fetch);
+  await runOnAgentCore(workflowConfig(), root, run, deps.value);
+  assert.deepEqual(requests.filter(({ audience }) => audience !== undefined).map(({ audience }) => audience), [PLATFORM, PLATFORM]);
+  const body = JSON.parse(requests.find(({ body: sent }) => sent)!.body!) as Record<string, string>;
+  assert.equal(body.agent, "developer-agent");
+  assert.equal(body.role, "developer");
+  assert.equal(body.key, "job-1:fix-check");
+  // The declared inputs are named in the prompt; the runtime has the repository's checkout.
+  assert.match(body.prompt!, /^Fix the failing check\.\n\nInput paths in the repository:\n- src\/a\.ts\n- src\/b\.ts\n$/u);
+  assert.deepEqual(deps.outputs, { "task-uid": RUN_ID, "runtime-uid": "", status: "succeeded" });
+  assert.equal(await readFile(join(root, "out/result.md"), "utf8"), "All checks pass.");
+  // No token reaches the log.
+  assert.doesNotMatch(deps.annotations.join("\n"), /secret/u);
+  assert.deepEqual(deps.annotations, [`notice AgentCore run: ${RUN_URL}`]);
+});
+
+test("a declared output the run can't produce is refused before any run is created", async () => {
+  const root = await workspace(mapped());
+  const run = await agentCoreRunFor(root, source);
+  const { fetch, requests } = platform([]);
+  const deps = dependencies(fetch);
+  await assert.rejects(runOnAgentCore(workflowConfig("out/result.md\nout/report.json"), root, run!, deps.value),
+    (error: unknown) => error instanceof StewardRunFailure && error.metadata.failureCategory === "configuration");
+  assert.equal(requests.length, 0);
+  assert.match(deps.annotations[0]!, /declared outputs it can't produce: out\/report\.json/u);
+});
+
+// Refusal: a repository whose role App isn't installed is refused by AgentCore; the failure carries its code.
+test("a repository the platform doesn't enroll is refused with the platform's code and status", async () => {
+  const root = await workspace(mapped());
+  const run = await agentCoreRunFor(root, source);
+  const { fetch } = platform([new Response(JSON.stringify({ code: "repository_not_enrolled" }), { status: 403 })]);
+  const deps = dependencies(fetch);
+  await assert.rejects(runOnAgentCore(workflowConfig(), root, run!, deps.value), (error: unknown) => {
+    assert.ok(error instanceof StewardRunFailure);
+    assert.equal(error.metadata.failureCategory, "authorization");
+    assert.equal(error.metadata.requestStage, "submit");
+    assert.equal(error.metadata.httpStatus, 403);
+    assert.equal(error.metadata.errorCode, "repository_not_enrolled");
+    return true;
+  });
+  assert.deepEqual(deps.outputs, {});
+});
+
+test("a run that doesn't succeed fails the Task with its status and reason", async () => {
+  const root = await workspace(mapped());
+  const run = await agentCoreRunFor(root, source);
+  const { fetch } = platform([created(), finished("failed", { reason: "The agent stopped." })]);
+  const deps = dependencies(fetch);
+  await assert.rejects(runOnAgentCore(workflowConfig(), root, run!, deps.value),
+    (error: unknown) => error instanceof StewardRunFailure && error.metadata.phase === "failed");
+  assert.equal(deps.outputs.status, "failed");
+  assert.ok(deps.annotations.includes("error AgentCore run did not succeed: The agent stopped."));
+});
+
+// The same pipeline YAML on both backends: the customer pipeline's steward-run inputs, mapped to the action's
+// environment exactly as action.yml maps them, configure a Task that the repository file then sends to AgentCore.
+test("the customer pipeline's unchanged inputs run on AgentCore when the repository opts in", async () => {
+  const pipeline = parse(await readFile(new URL("../.github/workflows/steward-task-customer.yml", import.meta.url), "utf8"));
+  const action = parse(await readFile(new URL("../action.yml", import.meta.url), "utf8"));
+  const step = Object.values(pipeline.jobs as Record<string, { steps: Array<{ id?: string; with?: Record<string, string> }> }>)
+    .flatMap(({ steps }) => steps).find((candidate) => candidate.id === "task")!;
+  const environmentMap = (action.runs.steps as Array<{ id?: string; env?: Record<string, string> }>)
+    .find((candidate) => candidate.id === "steward-run")!.env!;
+  const sample: Record<string, string> = {
+    workflow: "fix-check", inputs: "src/a.ts", outputs: "out/result.md", "steward-api-url": "https://steward.example.test",
+  };
+  const environment: NodeJS.ProcessEnv = {};
+  for (const [name, expression] of Object.entries(environmentMap)) {
+    const input = /^\$\{\{ inputs\.([a-z-]+) \}\}$/u.exec(expression)?.[1];
+    if (input && step.with && input in step.with) environment[name] = sample[input] ?? "";
+  }
+  assert.ok(step.with && "workflow" in step.with, "the customer pipeline passes a workflow");
+  const config = readActionConfig({ ...environment, STEWARD_RUN_WORKFLOW: "fix-check", STEWARD_RUN_INPUTS: "src/a.ts",
+    STEWARD_RUN_OUTPUTS: "out/result.md", STEWARD_RUN_API_URL: "https://steward.example.test" });
+  const root = await workspace(mapped());
+  const run = await agentCoreRunFor(root, taskSource(config));
+  assert.ok(run, "the repository file selects AgentCore for the pipeline's own Task source");
+  const { fetch } = platform([created(), finished("succeeded", { result: "done" })]);
+  await runOnAgentCore(config, root, run, dependencies(fetch).value);
+  assert.equal(await readFile(join(root, "out/result.md"), "utf8"), "done");
+  // Without the file, the same configuration takes the Steward path.
+  assert.equal(await agentCoreRunFor(await workspace(), taskSource(config)), undefined);
+});
