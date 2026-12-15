@@ -202,6 +202,41 @@ may still contain the compatibility `.steward/diagnostics/*.log` entries when `e
 `full`; the action validates but does not replay that duplicate copy. A log retrieval or replay
 error prints one notice and never changes the Task outcome.
 
+## AgentCore backend
+
+A repository can send its steward-run Tasks to an AgentCore platform instead of Steward, with no change to its
+pipelines. It adds `.hypershell/steward-run.json`:
+
+```json
+{
+  "backend": "agentcore",
+  "platform-url": "https://agents.example.com",
+  "runs": [
+    {
+      "workflow": "fix-failing-check",
+      "agent": "developer-agent",
+      "role": "developer",
+      "prompt-file": ".hypershell/prompts/fix-failing-check.md",
+      "result-output": "out/result.md"
+    }
+  ]
+}
+```
+
+- **Mapping.** Each run names exactly one Task source the pipeline already passes (`workflow`, `invocation-path` or
+  `package-path`). It maps that source to an agent and role on the platform and to a prompt file in the repository.
+  Optional fields: `deliver`, `result-output`, `timeout-seconds`, `budget-usd`.
+- **Inputs.** The declared `inputs` are named in the prompt; the platform's runtime works on the repository's own
+  checkout.
+- **Outputs.** The run's result is written to `result-output`. A Task that declares any other output is refused before
+  a run starts.
+- **Authentication.** The job's GitHub OIDC token, with the platform origin as its audience, so the job needs
+  `permissions: id-token: write`, as it already does for Steward.
+- **Switching back.** `"backend": "steward"`, or no file at all, keeps the Steward path. That's the default.
+- **Refusals.** A file that selects AgentCore but is invalid, or maps no run for the Task's source, fails with a plain
+  reason. A refusal from the platform, such as `repository_not_enrolled` when the role's App isn't installed on the
+  repository, is reported in `error-code` and `http-status`.
+
 ## Kubernetes packaging
 
 The installable [`steward-run-arc` application chart](charts/steward-run-arc/)

@@ -9,6 +9,19 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- An AgentCore backend, chosen per repository with no pipeline edit.
+  - A repository opts in with `.hypershell/steward-run.json`, which maps each Task source the pipeline already passes
+    (`workflow`, `invocation-path` or `package-path`) to an AgentCore agent and role, a prompt file and an optional
+    result output.
+  - steward-run then creates and follows the run through the AgentCore platform's Actions run API, authenticating with
+    the job's GitHub OIDC token (audience: the platform origin). It reports the same outputs (`outcome`,
+    `failure-category`, `http-status`, `error-code`, `status`, `task-uid`).
+  - Without the file, or with `"backend": "steward"`, the Steward path is unchanged. That's the default, and flipping
+    the field back is the rollback.
+  - An invalid file, a source with no mapping, or a declared output the run can't produce is refused before any run
+    starts, with a plain reason. A platform refusal, such as a repository whose App isn't installed, keeps its code in
+    `error-code`.
+  - The platform's run client is vendored unchanged (`src/vendor/`), and `npm run check` verifies it.
 - A reusable security scan workflow, `.github/workflows/security-scan.yml` (`workflow_call`), and its issue
   script `scripts/security-issues.mjs`.
   - A repository calls it to scan its dependencies with cargo deny, npm audit, pnpm audit, bun audit and

@@ -281,6 +281,11 @@ async function writeOutputFile(
   }
 }
 
+/** Writes one file at a workspace-relative path the same safe way outputs are extracted (no links, no replacing). */
+export async function writeWorkspaceFile(stream: Readable, workspace: string, relativePath: string): Promise<void> {
+  await writeOutputFile(stream, workspace, relativePath, undefined);
+}
+
 async function readTranscriptFile(stream: Readable, path: string): Promise<Buffer> {
   const chunks: Buffer[] = [];
   let size = 0;

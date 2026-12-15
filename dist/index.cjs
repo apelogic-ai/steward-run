@@ -1155,7 +1155,7 @@ var require_streamx = __commonJS({
         }
       }
     };
-    var Readable2 = class _Readable extends Stream {
+    var Readable3 = class _Readable extends Stream {
       constructor(opts) {
         super(opts);
         this._duplexState |= OPENING | WRITE_DONE | READ_READ_AHEAD;
@@ -1270,8 +1270,8 @@ var require_streamx = __commonJS({
             return this;
           },
           next() {
-            return new Promise(function(resolve2, reject) {
-              promiseResolve = resolve2;
+            return new Promise(function(resolve3, reject) {
+              promiseResolve = resolve3;
               promiseReject = reject;
               const data = stream.read();
               if (data !== null) ondata(data);
@@ -1304,11 +1304,11 @@ var require_streamx = __commonJS({
         }
         function destroy(err) {
           stream.destroy(err);
-          return new Promise((resolve2, reject) => {
-            if (stream._duplexState & DESTROYED) return resolve2({ value: void 0, done: true });
+          return new Promise((resolve3, reject) => {
+            if (stream._duplexState & DESTROYED) return resolve3({ value: void 0, done: true });
             stream.once("close", function() {
               if (err) reject(err);
-              else resolve2({ value: void 0, done: true });
+              else resolve3({ value: void 0, done: true });
             });
           });
         }
@@ -1352,8 +1352,8 @@ var require_streamx = __commonJS({
         const writes = pending + (ws._duplexState & WRITE_WRITING ? 1 : 0);
         if (writes === 0) return Promise.resolve(true);
         if (state.drains === null) state.drains = [];
-        return new Promise((resolve2) => {
-          state.drains.push({ writes, resolve: resolve2 });
+        return new Promise((resolve3) => {
+          state.drains.push({ writes, resolve: resolve3 });
         });
       }
       write(data) {
@@ -1366,7 +1366,7 @@ var require_streamx = __commonJS({
         return this;
       }
     };
-    var Duplex = class extends Readable2 {
+    var Duplex = class extends Readable3 {
       // and Writable
       constructor(opts) {
         super(opts);
@@ -1458,10 +1458,10 @@ var require_streamx = __commonJS({
       cb(null);
     }
     function pipelinePromise(...streams) {
-      return new Promise((resolve2, reject) => {
+      return new Promise((resolve3, reject) => {
         return pipeline2(...streams, (err) => {
           if (err) return reject(err);
-          resolve2();
+          resolve3();
         });
       });
     }
@@ -1575,7 +1575,7 @@ var require_streamx = __commonJS({
       getStreamError,
       Stream,
       Writable,
-      Readable: Readable2,
+      Readable: Readable3,
       Duplex,
       Transform,
       // Export PassThrough for compatibility with Node.js core's stream module
@@ -1848,7 +1848,7 @@ var require_headers = __commonJS({
 // node_modules/tar-stream/extract.js
 var require_extract = __commonJS({
   "node_modules/tar-stream/extract.js"(exports2, module2) {
-    var { Writable, Readable: Readable2, getStreamError } = require_streamx();
+    var { Writable, Readable: Readable3, getStreamError } = require_streamx();
     var FIFO = require_fast_fifo();
     var b4a = require_b4a();
     var headers = require_headers();
@@ -1895,7 +1895,7 @@ var require_extract = __commonJS({
         return buf.subarray(this._offset, this._offset += size);
       }
     };
-    var Source = class extends Readable2 {
+    var Source = class extends Readable3 {
       constructor(self, header, offset) {
         super();
         this.header = header;
@@ -2120,16 +2120,16 @@ var require_extract = __commonJS({
           entryCallback = null;
           cb(err);
         }
-        function onnext(resolve2, reject) {
+        function onnext(resolve3, reject) {
           if (error) {
             return reject(error);
           }
           if (entryStream) {
-            resolve2({ value: entryStream, done: false });
+            resolve3({ value: entryStream, done: false });
             entryStream = null;
             return;
           }
-          promiseResolve = resolve2;
+          promiseResolve = resolve3;
           promiseReject = reject;
           consumeCallback(null);
           if (extract._finished && promiseResolve) {
@@ -2157,11 +2157,11 @@ var require_extract = __commonJS({
         function destroy(err) {
           extract.destroy(err);
           consumeCallback(err);
-          return new Promise((resolve2, reject) => {
-            if (extract.destroyed) return resolve2({ value: void 0, done: true });
+          return new Promise((resolve3, reject) => {
+            if (extract.destroyed) return resolve3({ value: void 0, done: true });
             extract.once("close", function() {
               if (err) reject(err);
-              else resolve2({ value: void 0, done: true });
+              else resolve3({ value: void 0, done: true });
             });
           });
         }
@@ -2202,7 +2202,7 @@ var require_constants = __commonJS({
 // node_modules/tar-stream/pack.js
 var require_pack = __commonJS({
   "node_modules/tar-stream/pack.js"(exports2, module2) {
-    var { Readable: Readable2, Writable, getStreamError } = require_streamx();
+    var { Readable: Readable3, Writable, getStreamError } = require_streamx();
     var b4a = require_b4a();
     var constants = require_constants();
     var headers = require_headers();
@@ -2295,7 +2295,7 @@ var require_pack = __commonJS({
         cb();
       }
     };
-    var Pack = class extends Readable2 {
+    var Pack = class extends Readable3 {
       constructor(opts) {
         super(opts);
         this._drain = noop;
@@ -5173,9 +5173,9 @@ var require_dispatcher_base = __commonJS({
       }
       close(callback) {
         if (callback === void 0) {
-          return new Promise((resolve2, reject) => {
+          return new Promise((resolve3, reject) => {
             this.close((err, data) => {
-              return err ? reject(err) : resolve2(data);
+              return err ? reject(err) : resolve3(data);
             });
           });
         }
@@ -5213,9 +5213,9 @@ var require_dispatcher_base = __commonJS({
           err = null;
         }
         if (callback === void 0) {
-          return new Promise((resolve2, reject) => {
+          return new Promise((resolve3, reject) => {
             this.destroy(err, (err2, data) => {
-              return err2 ? reject(err2) : resolve2(data);
+              return err2 ? reject(err2) : resolve3(data);
             });
           });
         }
@@ -7154,8 +7154,8 @@ var require_webidl = __commonJS({
           });
         }
         for (const options of converters) {
-          const { key, defaultValue, required: required2, converter } = options;
-          if (required2 === true) {
+          const { key, defaultValue, required: required3, converter } = options;
+          if (required3 === true) {
             if (dictionary == null || !Object.hasOwn(dictionary, key)) {
               throw webidl.errors.exception({
                 header: prefix,
@@ -7168,7 +7168,7 @@ var require_webidl = __commonJS({
           if (hasDefault && value === void 0) {
             value = defaultValue();
           }
-          if (required2 || hasDefault || value !== void 0) {
+          if (required3 || hasDefault || value !== void 0) {
             value = converter(value, prefix, `${argument}.${key}`);
             if (options.allowedValues && !options.allowedValues.includes(value)) {
               throw webidl.errors.exception({
@@ -8721,8 +8721,8 @@ var require_promise = __commonJS({
     function createDeferredPromise() {
       let res;
       let rej;
-      const promise = new Promise((resolve2, reject) => {
-        res = resolve2;
+      const promise = new Promise((resolve3, reject) => {
+        res = resolve3;
         rej = reject;
       });
       return { promise, resolve: res, reject: rej };
@@ -10131,12 +10131,12 @@ upgrade: ${upgrade}\r
           cb();
         }
       }
-      const waitForDrain = () => new Promise((resolve2, reject) => {
+      const waitForDrain = () => new Promise((resolve3, reject) => {
         assert(callback === null);
         if (socket[kError]) {
           reject(socket[kError]);
         } else {
-          callback = resolve2;
+          callback = resolve3;
         }
       });
       socket.on("close", onDrain).on("drain", onDrain);
@@ -11020,12 +11020,12 @@ var require_client_h2 = __commonJS({
           cb();
         }
       }
-      const waitForDrain = () => new Promise((resolve2, reject) => {
+      const waitForDrain = () => new Promise((resolve3, reject) => {
         assert(callback === null);
         if (socket[kError]) {
           reject(socket[kError]);
         } else {
-          callback = resolve2;
+          callback = resolve3;
         }
       });
       h2stream.on("close", onDrain).on("drain", onDrain);
@@ -11342,16 +11342,16 @@ var require_client = __commonJS({
         return this[kNeedDrain] < 2;
       }
       [kClose]() {
-        return new Promise((resolve2) => {
+        return new Promise((resolve3) => {
           if (this[kSize]) {
-            this[kClosedResolve] = resolve2;
+            this[kClosedResolve] = resolve3;
           } else {
-            resolve2(null);
+            resolve3(null);
           }
         });
       }
       [kDestroy](err) {
-        return new Promise((resolve2) => {
+        return new Promise((resolve3) => {
           const requests = this[kQueue].splice(this[kPendingIdx]);
           for (let i = 0; i < requests.length; i++) {
             const request = requests[i];
@@ -11364,7 +11364,7 @@ var require_client = __commonJS({
               this[kClosedResolve]();
               this[kClosedResolve] = null;
             }
-            resolve2(null);
+            resolve3(null);
           };
           if (this[kHTTPContext]) {
             this[kHTTPContext].destroy(err, callback);
@@ -11771,8 +11771,8 @@ var require_pool_base = __commonJS({
           }
           return Promise.all(closeAll);
         } else {
-          return new Promise((resolve2) => {
-            this[kClosedResolve] = resolve2;
+          return new Promise((resolve3) => {
+            this[kClosedResolve] = resolve3;
           });
         }
       }
@@ -12894,7 +12894,7 @@ var require_socks5_proxy_agent = __commonJS({
         const proxyHost = this[kProxyUrl].hostname;
         const proxyPort = parseInt(this[kProxyUrl].port) || 1080;
         debug("creating SOCKS5 connection to", proxyHost, proxyPort);
-        const socket = await new Promise((resolve2, reject) => {
+        const socket = await new Promise((resolve3, reject) => {
           this[kConnector]({
             hostname: proxyHost,
             host: proxyHost,
@@ -12904,7 +12904,7 @@ var require_socks5_proxy_agent = __commonJS({
             if (err) {
               reject(err);
             } else {
-              resolve2(socket2);
+              resolve3(socket2);
             }
           });
         });
@@ -12914,14 +12914,14 @@ var require_socks5_proxy_agent = __commonJS({
           socket.destroy();
         });
         await socks5Client.handshake();
-        await new Promise((resolve2, reject) => {
+        await new Promise((resolve3, reject) => {
           const timeout = setTimeout(() => {
             reject(new Error("SOCKS5 authentication timeout"));
           }, 5e3);
           const onAuthenticated = () => {
             clearTimeout(timeout);
             socks5Client.removeListener("error", onError);
-            resolve2();
+            resolve3();
           };
           const onError = (err) => {
             clearTimeout(timeout);
@@ -12930,14 +12930,14 @@ var require_socks5_proxy_agent = __commonJS({
           };
           if (socks5Client.state === STATES.AUTHENTICATED) {
             clearTimeout(timeout);
-            resolve2();
+            resolve3();
           } else {
             socks5Client.once("authenticated", onAuthenticated);
             socks5Client.once("error", onError);
           }
         });
         await socks5Client.connect(targetHost, targetPort);
-        await new Promise((resolve2, reject) => {
+        await new Promise((resolve3, reject) => {
           const timeout = setTimeout(() => {
             reject(new Error("SOCKS5 connection timeout"));
           }, 5e3);
@@ -12945,7 +12945,7 @@ var require_socks5_proxy_agent = __commonJS({
             debug("SOCKS5 tunnel established to", targetHost, targetPort, "via", info);
             clearTimeout(timeout);
             socks5Client.removeListener("error", onError);
-            resolve2();
+            resolve3();
           };
           const onError = (err) => {
             clearTimeout(timeout);
@@ -12988,8 +12988,8 @@ var require_socks5_proxy_agent = __commonJS({
                       socket,
                       servername: this[kRequestTls]?.servername || targetHost
                     });
-                    await new Promise((resolve2, reject) => {
-                      finalSocket.once("secureConnect", resolve2);
+                    await new Promise((resolve3, reject) => {
+                      finalSocket.once("secureConnect", resolve3);
                       finalSocket.once("error", reject);
                     });
                   }
@@ -13905,7 +13905,7 @@ var require_readable = __commonJS({
   "node_modules/undici/lib/api/readable.js"(exports2, module2) {
     "use strict";
     var assert = require("node:assert");
-    var { Readable: Readable2 } = require("node:stream");
+    var { Readable: Readable3 } = require("node:stream");
     var { RequestAbortedError, NotSupportedError, InvalidArgumentError, AbortError } = require_errors2();
     var util = require_util();
     var { ReadableStreamFrom } = require_util();
@@ -13919,7 +13919,7 @@ var require_readable = __commonJS({
     var kBytesRead = Symbol("kBytesRead");
     var noop = () => {
     };
-    var BodyReadable = class extends Readable2 {
+    var BodyReadable = class extends Readable3 {
       /**
        * @param {object} opts
        * @param {(this: Readable, size: number) => void} opts.resume
@@ -14122,7 +14122,7 @@ var require_readable = __commonJS({
         if (this._readableState.closeEmitted) {
           return Promise.resolve(null);
         }
-        return new Promise((resolve2, reject) => {
+        return new Promise((resolve3, reject) => {
           if (this[kContentLength] && this[kContentLength] > limit || this[kBytesRead] > limit) {
             this.destroy(new AbortError());
           }
@@ -14136,11 +14136,11 @@ var require_readable = __commonJS({
               if (signal.aborted) {
                 reject(signal.reason ?? new AbortError());
               } else {
-                resolve2(null);
+                resolve3(null);
               }
             });
           } else {
-            this.on("close", resolve2);
+            this.on("close", resolve3);
           }
           this.on("error", noop).on("data", () => {
             if (this[kBytesRead] > limit) {
@@ -14168,7 +14168,7 @@ var require_readable = __commonJS({
     }
     function consume(stream, type) {
       assert(!stream[kConsume]);
-      return new Promise((resolve2, reject) => {
+      return new Promise((resolve3, reject) => {
         if (isUnusable(stream)) {
           const rState = stream._readableState;
           if (rState.destroyed && rState.closeEmitted === false) {
@@ -14183,7 +14183,7 @@ var require_readable = __commonJS({
             stream[kConsume] = {
               type,
               stream,
-              resolve: resolve2,
+              resolve: resolve3,
               reject,
               length: 0,
               body: []
@@ -14257,18 +14257,18 @@ var require_readable = __commonJS({
       return buffer;
     }
     function consumeEnd(consume2, encoding) {
-      const { type, body, resolve: resolve2, stream, length } = consume2;
+      const { type, body, resolve: resolve3, stream, length } = consume2;
       try {
         if (type === "text") {
-          resolve2(chunksDecode(body, length, encoding));
+          resolve3(chunksDecode(body, length, encoding));
         } else if (type === "json") {
-          resolve2(JSON.parse(chunksDecode(body, length, encoding)));
+          resolve3(JSON.parse(chunksDecode(body, length, encoding)));
         } else if (type === "arrayBuffer") {
-          resolve2(chunksConcat(body, length).buffer);
+          resolve3(chunksConcat(body, length).buffer);
         } else if (type === "blob") {
-          resolve2(new Blob(body, { type: stream[kContentType] }));
+          resolve3(new Blob(body, { type: stream[kContentType] }));
         } else if (type === "bytes") {
-          resolve2(chunksConcat(body, length));
+          resolve3(chunksConcat(body, length));
         }
         consumeFinish(consume2);
       } catch (err) {
@@ -14308,7 +14308,7 @@ var require_api_request = __commonJS({
     "use strict";
     var assert = require("node:assert");
     var { AsyncResource } = require("node:async_hooks");
-    var { Readable: Readable2 } = require_readable();
+    var { Readable: Readable3 } = require_readable();
     var { InvalidArgumentError, RequestAbortedError } = require_errors2();
     var util = require_util();
     function noop() {
@@ -14389,7 +14389,7 @@ var require_api_request = __commonJS({
         const parsedHeaders = responseHeaders === "raw" ? util.parseHeaders(rawHeaders) : headers;
         const contentType = parsedHeaders["content-type"];
         const contentLength = parsedHeaders["content-length"];
-        const res = new Readable2({
+        const res = new Readable3({
           resume,
           abort,
           contentType,
@@ -14458,9 +14458,9 @@ var require_api_request = __commonJS({
     };
     function request(opts, callback) {
       if (callback === void 0) {
-        return new Promise((resolve2, reject) => {
+        return new Promise((resolve3, reject) => {
           request.call(this, opts, (err, data) => {
-            return err ? reject(err) : resolve2(data);
+            return err ? reject(err) : resolve3(data);
           });
         });
       }
@@ -14672,9 +14672,9 @@ var require_api_stream = __commonJS({
     };
     function stream(opts, factory, callback) {
       if (callback === void 0) {
-        return new Promise((resolve2, reject) => {
+        return new Promise((resolve3, reject) => {
           stream.call(this, opts, factory, (err, data) => {
-            return err ? reject(err) : resolve2(data);
+            return err ? reject(err) : resolve3(data);
           });
         });
       }
@@ -14698,7 +14698,7 @@ var require_api_pipeline = __commonJS({
   "node_modules/undici/lib/api/api-pipeline.js"(exports2, module2) {
     "use strict";
     var {
-      Readable: Readable2,
+      Readable: Readable3,
       Duplex,
       PassThrough
     } = require("node:stream");
@@ -14714,7 +14714,7 @@ var require_api_pipeline = __commonJS({
     function noop() {
     }
     var kResume = Symbol("resume");
-    var PipelineRequest = class extends Readable2 {
+    var PipelineRequest = class extends Readable3 {
       constructor() {
         super({ autoDestroy: true });
         this[kResume] = null;
@@ -14731,7 +14731,7 @@ var require_api_pipeline = __commonJS({
         callback(err);
       }
     };
-    var PipelineResponse = class extends Readable2 {
+    var PipelineResponse = class extends Readable3 {
       constructor(resume) {
         super({ autoDestroy: true });
         this[kResume] = resume;
@@ -14962,9 +14962,9 @@ var require_api_upgrade = __commonJS({
     };
     function upgrade(opts, callback) {
       if (callback === void 0) {
-        return new Promise((resolve2, reject) => {
+        return new Promise((resolve3, reject) => {
           upgrade.call(this, opts, (err, data) => {
-            return err ? reject(err) : resolve2(data);
+            return err ? reject(err) : resolve3(data);
           });
         });
       }
@@ -15057,9 +15057,9 @@ var require_api_connect = __commonJS({
     };
     function connect(opts, callback) {
       if (callback === void 0) {
-        return new Promise((resolve2, reject) => {
+        return new Promise((resolve3, reject) => {
           connect.call(this, opts, (err, data) => {
-            return err ? reject(err) : resolve2(data);
+            return err ? reject(err) : resolve3(data);
           });
         });
       }
@@ -15261,7 +15261,7 @@ var require_mock_utils = __commonJS({
       }
       return normalizedQp;
     }
-    function safeUrl(path) {
+    function safeUrl2(path) {
       if (typeof path !== "string") {
         return path;
       }
@@ -15297,10 +15297,10 @@ var require_mock_utils = __commonJS({
     }
     function getMockDispatch(mockDispatches, key) {
       const basePath = key.query ? serializePathWithQuery(key.path, key.query) : key.path;
-      const resolvedPath = typeof basePath === "string" ? safeUrl(basePath) : basePath;
+      const resolvedPath = typeof basePath === "string" ? safeUrl2(basePath) : basePath;
       const resolvedPathWithoutTrailingSlash = removeTrailingSlash(resolvedPath);
       let matchedMockDispatches = mockDispatches.filter(({ consumed }) => !consumed).filter(({ path, ignoreTrailingSlash }) => {
-        return ignoreTrailingSlash ? matchValue(removeTrailingSlash(safeUrl(path)), resolvedPathWithoutTrailingSlash) : matchValue(safeUrl(path), resolvedPath);
+        return ignoreTrailingSlash ? matchValue(removeTrailingSlash(safeUrl2(path)), resolvedPathWithoutTrailingSlash) : matchValue(safeUrl2(path), resolvedPath);
       });
       if (matchedMockDispatches.length === 0) {
         throw new MockNotMatchedError(`Mock dispatch not matched for path '${resolvedPath}'`);
@@ -16332,8 +16332,8 @@ var require_snapshot_utils = __commonJS({
 var require_snapshot_recorder = __commonJS({
   "node_modules/undici/lib/mock/snapshot-recorder.js"(exports2, module2) {
     "use strict";
-    var { writeFile: writeFile2, readFile: readFile5, mkdir: mkdir2 } = require("node:fs/promises");
-    var { dirname: dirname2, resolve: resolve2 } = require("node:path");
+    var { writeFile: writeFile3, readFile: readFile6, mkdir: mkdir2 } = require("node:fs/promises");
+    var { dirname: dirname2, resolve: resolve3 } = require("node:path");
     var { setTimeout: setTimeout2, clearTimeout: clearTimeout2 } = require("node:timers");
     var { InvalidArgumentError, UndiciError } = require_errors2();
     var { hashId, isUrlExcludedFactory, normalizeHeaders, createHeaderFilters } = require_snapshot_utils();
@@ -16534,7 +16534,7 @@ var require_snapshot_recorder = __commonJS({
           throw new InvalidArgumentError("Snapshot path is required");
         }
         try {
-          const data = await readFile5(resolve2(path), "utf8");
+          const data = await readFile6(resolve3(path), "utf8");
           const parsed = JSON.parse(data);
           if (Array.isArray(parsed)) {
             this.#snapshots.clear();
@@ -16563,13 +16563,13 @@ var require_snapshot_recorder = __commonJS({
         if (!path) {
           throw new InvalidArgumentError("Snapshot path is required");
         }
-        const resolvedPath = resolve2(path);
+        const resolvedPath = resolve3(path);
         await mkdir2(dirname2(resolvedPath), { recursive: true });
         const data = Array.from(this.#snapshots.entries()).map(([hash, snapshot]) => ({
           hash,
           snapshot
         }));
-        await writeFile2(resolvedPath, JSON.stringify(data, null, 2), { flush: true });
+        await writeFile3(resolvedPath, JSON.stringify(data, null, 2), { flush: true });
       }
       /**
        * Clears all recorded snapshots
@@ -19749,7 +19749,7 @@ var require_cache2 = __commonJS({
   "node_modules/undici/lib/interceptor/cache.js"(exports2, module2) {
     "use strict";
     var assert = require("node:assert");
-    var { Readable: Readable2 } = require("node:stream");
+    var { Readable: Readable3 } = require("node:stream");
     var util = require_util();
     var CacheHandler = require_cache_handler();
     var MemoryCacheStore = require_memory_cache_store();
@@ -19918,7 +19918,7 @@ var require_cache2 = __commonJS({
       return dispatch(opts, new CacheHandler(globalOpts, cacheKey, handler));
     }
     function sendCachedValue(handler, opts, result, age, context, isStale2) {
-      const stream = util.isStream(result.body) ? result.body : Readable2.from(result.body ?? []);
+      const stream = util.isStream(result.body) ? result.body : Readable3.from(result.body ?? []);
       assert(!stream.destroyed, "stream should not be destroyed");
       assert(!stream.readableDidRead, "stream should not be readableDidRead");
       const controller = {
@@ -21971,8 +21971,8 @@ var require_response = __commonJS({
       #state;
       // Creates network error Response.
       static error() {
-        const responseObject = fromInnerResponse(makeNetworkError(), "immutable");
-        return responseObject;
+        const responseObject2 = fromInnerResponse(makeNetworkError(), "immutable");
+        return responseObject2;
       }
       // https://fetch.spec.whatwg.org/#dom-response-json
       static json(data, init = void 0) {
@@ -21984,9 +21984,9 @@ var require_response = __commonJS({
           serializeJavascriptValueToJSONString(data)
         );
         const body = extractBody(bytes);
-        const responseObject = fromInnerResponse(makeResponse({}), "response");
-        initializeResponse(responseObject, init, { body: body[0], type: "application/json" });
-        return responseObject;
+        const responseObject2 = fromInnerResponse(makeResponse({}), "response");
+        initializeResponse(responseObject2, init, { body: body[0], type: "application/json" });
+        return responseObject2;
       }
       // Creates a redirect Response that redirects to url with status status.
       static redirect(url, status = 302) {
@@ -22002,11 +22002,11 @@ var require_response = __commonJS({
         if (!redirectStatusSet.has(status)) {
           throw new RangeError(`Invalid status code ${status}`);
         }
-        const responseObject = fromInnerResponse(makeResponse({}), "immutable");
-        responseObject.#state.status = status;
+        const responseObject2 = fromInnerResponse(makeResponse({}), "immutable");
+        responseObject2.#state.status = status;
         const value = isomorphicEncode(URLSerializer(parsedURL));
-        responseObject.#state.headersList.append("location", value, true);
-        return responseObject;
+        responseObject2.#state.headersList.append("location", value, true);
+        return responseObject2;
       }
       // https://fetch.spec.whatwg.org/#dom-response
       constructor(body = null, init = void 0) {
@@ -23314,7 +23314,7 @@ var require_fetch = __commonJS({
       subresourceSet
     } = require_constants4();
     var EE = require("node:events");
-    var { Readable: Readable2, pipeline: pipeline2, finished, isErrored, isReadable } = require("node:stream");
+    var { Readable: Readable3, pipeline: pipeline2, finished, isErrored, isReadable } = require("node:stream");
     var { addAbortListener, bufferToLowerCasedHeaderName } = require_util();
     var { dataURLProcessor, serializeAMimeType, minimizeSupportedMimeType } = require_data_url();
     var { getGlobalDispatcher } = require_global2();
@@ -23380,7 +23380,7 @@ var require_fetch = __commonJS({
       if (globalObject?.constructor?.name === "ServiceWorkerGlobalScope") {
         request.serviceWorkers = "none";
       }
-      let responseObject = null;
+      let responseObject2 = null;
       let locallyAborted = false;
       let controller = null;
       addAbortListener(
@@ -23389,7 +23389,7 @@ var require_fetch = __commonJS({
           locallyAborted = true;
           assert(controller != null);
           controller.abort(requestObject.signal.reason);
-          const realResponse = responseObject?.deref();
+          const realResponse = responseObject2?.deref();
           abortFetch(p, request, realResponse, requestObject.signal.reason, controller.controller);
         }
       );
@@ -23398,15 +23398,15 @@ var require_fetch = __commonJS({
           return;
         }
         if (response.aborted) {
-          abortFetch(p, request, responseObject, controller.serializedAbortReason, controller.controller);
+          abortFetch(p, request, responseObject2, controller.serializedAbortReason, controller.controller);
           return;
         }
         if (response.type === "error") {
           p.reject(new TypeError("fetch failed", { cause: response.error }));
           return;
         }
-        responseObject = new WeakRef(fromInnerResponse(response, "immutable"));
-        p.resolve(responseObject.deref());
+        responseObject2 = new WeakRef(fromInnerResponse(response, "immutable"));
+        p.resolve(responseObject2.deref());
         p = null;
       };
       controller = fetching({
@@ -23457,7 +23457,7 @@ var require_fetch = __commonJS({
       );
     }
     var markResourceTiming = performance.markResourceTiming;
-    function abortFetch(p, request, responseObject, error, controller) {
+    function abortFetch(p, request, responseObject2, error, controller) {
       if (p) {
         p.reject(error);
       }
@@ -23469,10 +23469,10 @@ var require_fetch = __commonJS({
           throw err;
         });
       }
-      if (responseObject == null) {
+      if (responseObject2 == null) {
         return;
       }
-      const response = getResponseState(responseObject);
+      const response = getResponseState(responseObject2);
       if (response.body?.stream != null && isReadable(response.body.stream)) {
         controller.error(error);
       }
@@ -24213,7 +24213,7 @@ var require_fetch = __commonJS({
         const agent = fetchParams.controller.dispatcher;
         const path = url.pathname + url.search;
         const hasTrailingQuestionMark = url.search.length === 0 && url.href[url.href.length - url.hash.length - 1] === "?";
-        return new Promise((resolve2, reject) => agent.dispatch(
+        return new Promise((resolve3, reject) => agent.dispatch(
           {
             path: hasTrailingQuestionMark ? `${path}?` : path,
             origin: url.origin,
@@ -24299,9 +24299,9 @@ var require_fetch = __commonJS({
                   }
                 }
               }
-              this.body = new Readable2({ read: resume });
+              this.body = new Readable3({ read: resume });
               const onError = this.onError.bind(this);
-              resolve2({
+              resolve3({
                 status,
                 statusText,
                 headersList,
@@ -24354,7 +24354,7 @@ var require_fetch = __commonJS({
                   headersList.append(headerName, String(value), true);
                 }
               }
-              resolve2({
+              resolve3({
                 status,
                 statusText: STATUS_CODES[status],
                 headersList,
@@ -24378,7 +24378,7 @@ var require_fetch = __commonJS({
                   headersList.append(nameStr, value.toString("latin1"), true);
                 }
               }
-              resolve2({
+              resolve3({
                 status,
                 statusText: STATUS_CODES[status],
                 headersList,
@@ -24918,8 +24918,8 @@ var require_cache3 = __commonJS({
         }
         const responseList = [];
         for (const response of responses) {
-          const responseObject = fromInnerResponse(cloneResponse(response), "immutable");
-          responseList.push(responseObject);
+          const responseObject2 = fromInnerResponse(cloneResponse(response), "immutable");
+          responseList.push(responseObject2);
           if (responseList.length >= maxResponses) {
             break;
           }
@@ -28719,7 +28719,7 @@ __export(main_exports, {
   main: () => main
 });
 module.exports = __toCommonJS(main_exports);
-var import_promises8 = require("node:fs/promises");
+var import_promises9 = require("node:fs/promises");
 
 // src/oidc.ts
 async function getGitHubOidcToken(requestUrl, requestToken, audience, fetchImplementation = fetch, signal) {
@@ -28973,7 +28973,7 @@ function record(value) {
 }
 function readWithSignal(reader, signal) {
   if (signal.aborted) return Promise.reject(signal.reason);
-  return new Promise((resolve2, reject) => {
+  return new Promise((resolve3, reject) => {
     const aborted = () => {
       reader.cancel(signal.reason).then(
         () => reject(signal.reason),
@@ -28981,7 +28981,7 @@ function readWithSignal(reader, signal) {
       );
     };
     signal.addEventListener("abort", aborted, { once: true });
-    reader.read().then(resolve2, reject).finally(() => signal.removeEventListener("abort", aborted));
+    reader.read().then(resolve3, reject).finally(() => signal.removeEventListener("abort", aborted));
   });
 }
 async function boundedJson(response, maximumBytes, label, signal) {
@@ -29786,9 +29786,10 @@ var StewardRunFailure = class extends Error {
   }
 };
 
-// src/lifecycle.ts
-var import_node_crypto3 = require("node:crypto");
-var import_promises6 = require("node:timers/promises");
+// src/agentcore-backend.ts
+var import_promises5 = require("node:fs/promises");
+var import_node_path3 = require("node:path");
+var import_node_stream = require("node:stream");
 
 // src/archive.ts
 var import_node_fs = require("node:fs");
@@ -29825,9 +29826,9 @@ function canonicalRepositoryFilePath(value, inputName) {
   return value;
 }
 async function validateRepositoryFile(workspace, value, inputName) {
-  const relative2 = canonicalRepositoryFilePath(value, inputName);
+  const relative3 = canonicalRepositoryFilePath(value, inputName);
   let current = workspace;
-  const components = relative2.split("/");
+  const components = relative3.split("/");
   for (const [index, component] of components.entries()) {
     current = (0, import_node_path2.join)(current, component);
     const metadata = await (0, import_promises3.lstat)(current).catch((error) => {
@@ -29842,7 +29843,7 @@ async function validateRepositoryFile(workspace, value, inputName) {
       throw new Error(`${inputName} must identify a regular file`);
     }
   }
-  return relative2;
+  return relative3;
 }
 async function validateInvocationFile(workspace, value) {
   return validateRepositoryFile(workspace, value, "invocation-path");
@@ -29864,20 +29865,20 @@ function parseWorkspacePaths(source) {
   if (paths.length === 0) throw invalidWorkspacePath(source);
   return paths;
 }
-async function collectEntries(workspace, relative2, entries) {
-  const source = (0, import_node_path2.join)(workspace, ...relative2.split("/"));
+async function collectEntries(workspace, relative3, entries) {
+  const source = (0, import_node_path2.join)(workspace, ...relative3.split("/"));
   const metadata = await (0, import_promises3.lstat)(source).catch((error) => {
     if (error.code === "ENOENT") {
-      throw new Error(`declared input does not exist: ${relative2}`);
+      throw new Error(`declared input does not exist: ${relative3}`);
     }
     throw error;
   });
   if (metadata.isSymbolicLink()) {
-    throw new Error(`symbolic links are not allowed in inputs: ${relative2}`);
+    throw new Error(`symbolic links are not allowed in inputs: ${relative3}`);
   }
   if (metadata.isDirectory()) {
-    entries.set(relative2, {
-      name: relative2,
+    entries.set(relative3, {
+      name: relative3,
       source,
       type: "directory",
       mode: metadata.mode & 511
@@ -29885,15 +29886,15 @@ async function collectEntries(workspace, relative2, entries) {
     const children = await (0, import_promises3.readdir)(source);
     children.sort((left, right) => left.localeCompare(right, "en"));
     for (const child of children) {
-      await collectEntries(workspace, import_node_path2.posix.join(relative2, child), entries);
+      await collectEntries(workspace, import_node_path2.posix.join(relative3, child), entries);
     }
     return;
   }
   if (!metadata.isFile()) {
-    throw new Error(`only regular files and directories are allowed in inputs: ${relative2}`);
+    throw new Error(`only regular files and directories are allowed in inputs: ${relative3}`);
   }
-  entries.set(relative2, {
-    name: relative2,
+  entries.set(relative3, {
+    name: relative3,
     source,
     type: "file",
     mode: metadata.mode & 511
@@ -29922,13 +29923,13 @@ async function createInputArchive(workspace, paths) {
           gname: ""
         };
         if (entry.type === "directory") {
-          await new Promise((resolve2, reject) => {
-            pack.entry(header, (error) => error ? reject(error) : resolve2());
+          await new Promise((resolve3, reject) => {
+            pack.entry(header, (error) => error ? reject(error) : resolve3());
           });
         } else {
           const body = await (0, import_promises3.readFile)(entry.source);
-          await new Promise((resolve2, reject) => {
-            pack.entry(header, body, (error) => error ? reject(error) : resolve2());
+          await new Promise((resolve3, reject) => {
+            pack.entry(header, body, (error) => error ? reject(error) : resolve3());
           });
         }
       }
@@ -29973,16 +29974,16 @@ async function ensureSafeDirectories(workspace, relativeDirectory) {
     if (!metadata) await (0, import_promises3.mkdir)(current);
   }
 }
-async function writeOutputFile(stream, workspace, relative2, mode) {
-  const parent = (0, import_node_path2.dirname)(relative2).split("\\").join("/");
+async function writeOutputFile(stream, workspace, relative3, mode) {
+  const parent = (0, import_node_path2.dirname)(relative3).split("\\").join("/");
   await ensureSafeDirectories(workspace, parent);
-  const target = (0, import_node_path2.join)(workspace, ...relative2.split("/"));
+  const target = (0, import_node_path2.join)(workspace, ...relative3.split("/"));
   const existing = await (0, import_promises3.lstat)(target).catch((error) => {
     if (error.code === "ENOENT") return void 0;
     throw error;
   });
-  if (existing?.isSymbolicLink()) throw new Error(`symbolic link in output path: ${relative2}`);
-  if (existing?.isDirectory()) throw new Error(`output file would replace a directory: ${relative2}`);
+  if (existing?.isSymbolicLink()) throw new Error(`symbolic link in output path: ${relative3}`);
+  if (existing?.isDirectory()) throw new Error(`output file would replace a directory: ${relative3}`);
   const temporary = (0, import_node_path2.join)((0, import_node_path2.dirname)(target), `.${(0, import_node_path2.basename)(target)}.${(0, import_node_crypto.randomUUID)()}.tmp`);
   try {
     await (0, import_promises4.pipeline)(stream, (0, import_node_fs.createWriteStream)(temporary, { flags: "wx", mode: mode ?? 384 }));
@@ -29992,6 +29993,9 @@ async function writeOutputFile(stream, workspace, relative2, mode) {
     await (0, import_promises3.rm)(temporary, { force: true });
     throw error;
   }
+}
+async function writeWorkspaceFile(stream, workspace, relativePath) {
+  await writeOutputFile(stream, workspace, relativePath, void 0);
 }
 async function readTranscriptFile(stream, path) {
   const chunks = [];
@@ -30032,55 +30036,55 @@ async function extractOutputArchive(archive, workspace, declaredPaths, diagnosti
           next();
           return;
         }
-        const relative2 = normalizeArchivePath(header.name);
-        if (isDiagnosticsPath(relative2) || diagnostics.executionLog === "full" && relative2 === ".steward") {
+        const relative3 = normalizeArchivePath(header.name);
+        if (isDiagnosticsPath(relative3) || diagnostics.executionLog === "full" && relative3 === ".steward") {
           if (diagnostics.executionLog !== "full") {
             stream.resume();
             throw new Error("reserved diagnostics require full execution logging");
           }
-          if (!hasCanonicalReservedSpelling(header.name, relative2, header.type)) {
+          if (!hasCanonicalReservedSpelling(header.name, relative3, header.type)) {
             stream.resume();
             throw new Error("reserved diagnostics archive path is not canonical");
           }
-          if (seen.has(relative2)) throw new Error(`duplicate archive entry: ${relative2}`);
-          seen.add(relative2);
-          if (relative2 === ".steward" || relative2 === diagnosticsRoot) {
+          if (seen.has(relative3)) throw new Error(`duplicate archive entry: ${relative3}`);
+          seen.add(relative3);
+          if (relative3 === ".steward" || relative3 === diagnosticsRoot) {
             if (header.type !== "directory") {
               stream.resume();
-              throw new Error(`reserved diagnostics ancestor must be a directory: ${relative2}`);
+              throw new Error(`reserved diagnostics ancestor must be a directory: ${relative3}`);
             }
             stream.resume();
-          } else if (relative2 === stdoutTranscriptPath || relative2 === stderrTranscriptPath) {
+          } else if (relative3 === stdoutTranscriptPath || relative3 === stderrTranscriptPath) {
             if (header.type !== "file") {
               stream.resume();
-              throw new Error(`reserved execution transcript must be a file: ${relative2}`);
+              throw new Error(`reserved execution transcript must be a file: ${relative3}`);
             }
-            const body = await readTranscriptFile(stream, relative2);
-            if (relative2 === stdoutTranscriptPath) stdout = body;
+            const body = await readTranscriptFile(stream, relative3);
+            if (relative3 === stdoutTranscriptPath) stdout = body;
             else stderr = body;
           } else {
             stream.resume();
-            throw new Error(`unknown reserved diagnostics path: ${relative2}`);
+            throw new Error(`unknown reserved diagnostics path: ${relative3}`);
           }
           next();
           return;
         }
-        const isDeclared = isDeclaredOutput(relative2, outputs);
-        const isAncestor = isStrictAncestorOfDeclaredOutput(relative2, outputs);
+        const isDeclared = isDeclaredOutput(relative3, outputs);
+        const isAncestor = isStrictAncestorOfDeclaredOutput(relative3, outputs);
         if (!isDeclared && !isAncestor) {
-          throw new Error(`archive path is not a declared output: ${relative2}`);
+          throw new Error(`archive path is not a declared output: ${relative3}`);
         }
-        if (seen.has(relative2)) throw new Error(`duplicate archive entry: ${relative2}`);
-        seen.add(relative2);
+        if (seen.has(relative3)) throw new Error(`duplicate archive entry: ${relative3}`);
+        seen.add(relative3);
         if (!isDeclared && header.type !== "directory") {
           stream.resume();
           throw new Error(`archive ancestor entry type is not allowed: ${header.type ?? "unknown"}`);
         }
         if (header.type === "directory") {
           stream.resume();
-          await ensureSafeDirectories(workspace, relative2);
+          await ensureSafeDirectories(workspace, relative3);
         } else if (header.type === "file") {
-          await writeOutputFile(stream, workspace, relative2, header.mode);
+          await writeOutputFile(stream, workspace, relative3, header.mode);
         } else {
           stream.resume();
           throw new Error(`archive entry type is not allowed: ${header.type ?? "unknown"}`);
@@ -30102,6 +30106,511 @@ async function extractOutputArchive(archive, workspace, declaredPaths, diagnosti
   return void 0;
 }
 
+// src/vendor/agentcore-actions-run-client.ts
+var REQUEST_TIMEOUT_MS = 15e3;
+var POLL_INTERVAL_MS = 2e3;
+var INVOCATION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-8[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+var ACTIVE_STATUSES = /* @__PURE__ */ new Set(["queued", "running", "awaiting_input"]);
+var TERMINAL_STATUSES = /* @__PURE__ */ new Set(["succeeded", "failed", "cancelled"]);
+var PlatformRequestError = class extends Error {
+  code;
+  httpStatus;
+  constructor(message, details = {}) {
+    super(message);
+    this.name = "PlatformRequestError";
+    if (details.code) this.code = details.code;
+    if (details.httpStatus !== void 0) this.httpStatus = details.httpStatus;
+  }
+};
+var refusalMessages = {
+  repository_not_enrolled: "repository is not enrolled with the AgentCore GitHub App",
+  role_app_missing: "the role has no App; save one on the role's page",
+  role_app_permission_missing: "the role's App lacks Actions read or Contents read; grant both in the App's settings, then save the App on the role again (or re-save the role's tools)",
+  role_tools_missing: "the role's tools lack Actions read or Contents read; add both on the role's page",
+  github_account_not_linked: "link your GitHub account in the portal \u2192 Connections",
+  agent_not_found: "agent was not found for the linked portal owner",
+  timeout_over_ceiling: "timeout exceeds the platform ceiling",
+  budget_over_ceiling: "budget exceeds the platform ceiling",
+  fork_not_allowed: "fork pull requests are not allowed",
+  event_not_allowed: "workflow event is not allowed",
+  actor_not_allowed: "workflow actor is not allowed",
+  review_not_eligible: "pull request is not eligible for review",
+  access_denied: "the selected agent is not authorized for this delivery",
+  role_required: "Choose the role this run acts as.",
+  invalid_request: "the platform refused the action request",
+  invalid_timeout: "timeout must be a positive whole number",
+  invalid_budget: "budget must be a positive number",
+  run_not_yours: "this run was started by another workflow run"
+};
+function required2(value, message) {
+  const trimmed = value?.trim();
+  if (!trimmed) throw new Error(message);
+  return trimmed;
+}
+function platformOrigin(raw) {
+  let url;
+  try {
+    url = new URL(required2(raw, "platform-url is required"));
+  } catch {
+    throw new Error("platform-url must be an HTTPS origin");
+  }
+  if (url.protocol !== "https:" || url.username || url.password || url.pathname !== "/" || url.search || url.hash) {
+    throw new Error("platform-url must be an HTTPS origin");
+  }
+  return url;
+}
+function oidcConfiguration(env) {
+  const rawUrl = env.ACTIONS_ID_TOKEN_REQUEST_URL?.trim();
+  const requestToken = env.ACTIONS_ID_TOKEN_REQUEST_TOKEN?.trim();
+  if (!rawUrl || !requestToken) {
+    throw new Error("GitHub OIDC is unavailable; grant permissions: id-token: write");
+  }
+  let url;
+  try {
+    url = new URL(rawUrl);
+  } catch {
+    throw new Error("GitHub OIDC is unavailable; grant permissions: id-token: write");
+  }
+  if (url.protocol !== "https:") {
+    throw new Error("GitHub OIDC is unavailable; grant permissions: id-token: write");
+  }
+  return { url, requestToken };
+}
+async function responseObject(response) {
+  const text2 = await response.text();
+  try {
+    const value = JSON.parse(text2);
+    if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error();
+    return value;
+  } catch {
+    throw new Error("platform returned invalid JSON");
+  }
+}
+function safeUrl(raw, platform, expectedPath) {
+  if (typeof raw !== "string") return void 0;
+  try {
+    const url = new URL(raw);
+    if (url.origin !== platform.origin || url.pathname !== expectedPath || url.search || url.hash) return void 0;
+    return url.toString();
+  } catch {
+    return void 0;
+  }
+}
+function runView(raw, platform, create, expectedId) {
+  const id = raw.id;
+  const status = raw.status;
+  const deadline = raw.deadline;
+  if (typeof id !== "string" || !INVOCATION_ID.test(id) || expectedId && id !== expectedId || typeof status !== "string" || !ACTIVE_STATUSES.has(status) && !TERMINAL_STATUSES.has(status) || !Number.isSafeInteger(deadline) || Number(deadline) < 1) {
+    throw new Error(`platform returned an invalid ${create ? "create" : "poll"} response`);
+  }
+  const runUrl = safeUrl(raw.run_url, platform, `/conversations/${id}`);
+  const pollUrl = create ? safeUrl(raw.poll_url, platform, `/api/actions/runs/${id}`) : void 0;
+  if (!runUrl || create && !pollUrl) {
+    if (create && typeof raw.poll_url === "string") throw new Error("platform returned an untrusted poll URL");
+    throw new Error(`platform returned an invalid ${create ? "create" : "poll"} response`);
+  }
+  if (raw.result !== void 0 && typeof raw.result !== "string") {
+    throw new Error("platform returned an invalid poll response");
+  }
+  if (raw.cost_usd !== void 0 && (typeof raw.cost_usd !== "number" || !Number.isFinite(raw.cost_usd) || raw.cost_usd < 0)) {
+    throw new Error("platform returned an invalid poll response");
+  }
+  if (raw.reason !== void 0 && typeof raw.reason !== "string") {
+    throw new Error("platform returned an invalid poll response");
+  }
+  return {
+    id,
+    status,
+    deadline: Number(deadline),
+    runUrl,
+    ...pollUrl === void 0 ? {} : { pollUrl },
+    ...raw.result === void 0 ? {} : { result: raw.result },
+    ...raw.cost_usd === void 0 ? {} : { costUsd: raw.cost_usd },
+    ...raw.reason === void 0 ? {} : { reason: raw.reason }
+  };
+}
+async function oidcToken(config, request) {
+  const url = new URL(config.oidcUrl);
+  url.searchParams.set("audience", config.platform.origin);
+  const response = await request(url, {
+    method: "GET",
+    headers: { Authorization: `Bearer ${config.oidcRequestToken}` },
+    redirect: "error",
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
+  });
+  if (!response.ok) throw new Error(`could not obtain GitHub OIDC token (HTTP ${response.status})`);
+  const body = await responseObject(response);
+  if (typeof body.value !== "string" || !body.value || body.value.length > 16384) {
+    throw new Error("GitHub OIDC service returned an invalid token response");
+  }
+  return body.value;
+}
+async function platformRequest(config, request, url, init) {
+  const token = await oidcToken(config, request);
+  const response = await request(url, {
+    ...init,
+    headers: {
+      Accept: "application/json",
+      Authorization: `Bearer ${token}`,
+      ...init.body === void 0 ? {} : { "Content-Type": "application/json" }
+    },
+    redirect: "error",
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
+  });
+  const body = await responseObject(response);
+  if (!response.ok) {
+    const code = typeof body.code === "string" ? body.code : "";
+    const details = { ...code ? { code } : {}, httpStatus: response.status };
+    if (refusalMessages[code]) throw new PlatformRequestError(refusalMessages[code], details);
+    if (response.status === 401) throw new PlatformRequestError("GitHub Actions identity was refused by the platform", details);
+    if (response.status === 404) throw new PlatformRequestError("run is unavailable to this workflow", details);
+    throw new PlatformRequestError(`platform request failed (HTTP ${response.status})`, details);
+  }
+  return body;
+}
+async function runOnPlatform(config, run, dependencies) {
+  const { fetch: request, now, wait } = dependencies;
+  const requestBody = {
+    agent: run.agent,
+    role: run.role,
+    prompt: run.prompt,
+    key: run.key,
+    ...run.deliver === void 0 ? {} : { deliver: run.deliver },
+    ...run.reviewSourceRunId === void 0 ? {} : {
+      review_source_run_id: run.reviewSourceRunId
+    },
+    ...run.pullRequestNumber === void 0 ? {} : {
+      pull_request_number: run.pullRequestNumber
+    },
+    ...run.timeoutSeconds === void 0 ? {} : { timeout_seconds: run.timeoutSeconds },
+    ...run.budgetUsd === void 0 ? {} : { budget_usd: run.budgetUsd }
+  };
+  const created = runView(await platformRequest(
+    config,
+    request,
+    new URL("/api/actions/runs", config.platform).toString(),
+    { method: "POST", body: JSON.stringify(requestBody) }
+  ), config.platform, true);
+  await dependencies.onCreated?.({ id: created.id, runUrl: created.runUrl });
+  let atOrAfterDeadline = false;
+  let current = created;
+  while (!TERMINAL_STATUSES.has(current.status)) {
+    if (current.deadline !== created.deadline || current.runUrl !== created.runUrl) {
+      throw new Error("platform returned an invalid poll response");
+    }
+    if (atOrAfterDeadline) throw new Error("agent run did not reach a terminal state by its deadline");
+    const remaining = created.deadline * 1e3 - now();
+    if (remaining > 0 && current !== created) await wait(Math.min(POLL_INTERVAL_MS, remaining));
+    atOrAfterDeadline = now() >= created.deadline * 1e3;
+    const polled = runView(await platformRequest(
+      config,
+      request,
+      created.pollUrl,
+      { method: "GET" }
+    ), config.platform, false, created.id);
+    if (polled.deadline !== created.deadline || polled.runUrl !== created.runUrl) {
+      throw new Error("platform returned an invalid poll response");
+    }
+    current = polled;
+  }
+  return current;
+}
+async function cancelPlatformRun(config, runId, dependencies) {
+  if (!INVOCATION_ID.test(runId)) throw new PlatformRequestError("run id is not a platform run id");
+  const url = new URL(`/api/actions/runs/${runId}`, config.platform).toString();
+  return runView(await platformRequest(config, dependencies.fetch, url, { method: "DELETE" }), config.platform, false, runId);
+}
+
+// src/agentcore-backend.ts
+var RECORD_PREFIX = "agentcore:";
+var RUN_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-8[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u;
+var BACKEND_CONFIG_PATH = ".hypershell/steward-run.json";
+var SOURCE_KEYS = ["workflow", "invocation-path", "package-path"];
+var RUN_KEYS = /* @__PURE__ */ new Set([
+  ...SOURCE_KEYS,
+  "agent",
+  "role",
+  "prompt-file",
+  "deliver",
+  "result-output",
+  "timeout-seconds",
+  "budget-usd"
+]);
+var BackendConfigurationError = class extends Error {
+  constructor(message) {
+    super(message);
+    this.name = "BackendConfigurationError";
+  }
+};
+function taskSource(config) {
+  if (config.workflow !== void 0) return { kind: "workflow", value: config.workflow };
+  if (config.invocationPath !== void 0) return { kind: "invocation-path", value: config.invocationPath };
+  return { kind: "package-path", value: config.packagePath };
+}
+function within(parent, child) {
+  const path = (0, import_node_path3.relative)(parent, child);
+  return path === "" || !path.startsWith("..") && !(0, import_node_path3.isAbsolute)(path);
+}
+async function workspaceFile(workspace, path, what, optional = false) {
+  const candidate = (0, import_node_path3.resolve)(workspace, path);
+  if (!within(workspace, candidate)) throw new BackendConfigurationError(`${what} must be inside the workspace`);
+  let metadata;
+  try {
+    metadata = await (0, import_promises5.lstat)(candidate);
+  } catch (error) {
+    if (optional && error.code === "ENOENT") return void 0;
+    throw new BackendConfigurationError(`${what} must be a readable regular file`);
+  }
+  if (!metadata.isFile() || metadata.isSymbolicLink()) {
+    throw new BackendConfigurationError(`${what} must be a regular file, not a link or a directory`);
+  }
+  const [workspaceReal, candidateReal] = await Promise.all([(0, import_promises5.realpath)(workspace), (0, import_promises5.realpath)(candidate)]);
+  if (!within(workspaceReal, candidateReal)) throw new BackendConfigurationError(`${what} must be inside the workspace`);
+  return (0, import_promises5.readFile)(candidateReal, "utf8");
+}
+var text = (value, name, where) => {
+  if (typeof value !== "string" || !value.trim()) throw new BackendConfigurationError(`${where}: ${name} must be a non-empty string`);
+  return value.trim();
+};
+function mappedRun(entry, index, platform) {
+  const where = `${BACKEND_CONFIG_PATH} runs[${index}]`;
+  if (!entry || typeof entry !== "object" || Array.isArray(entry)) throw new BackendConfigurationError(`${where} must be an object`);
+  const value = entry;
+  const unknown = Object.keys(value).filter((key) => !RUN_KEYS.has(key));
+  if (unknown.length) throw new BackendConfigurationError(`${where} has unknown keys: ${unknown.join(", ")}`);
+  const sources = SOURCE_KEYS.filter((key) => value[key] !== void 0);
+  if (sources.length !== 1) {
+    throw new BackendConfigurationError(`${where} must name exactly one of workflow, invocation-path or package-path`);
+  }
+  const kind = sources[0];
+  const agent = text(value.agent, "agent", where);
+  const timeout = value["timeout-seconds"];
+  if (timeout !== void 0 && (!Number.isSafeInteger(timeout) || timeout < 1)) {
+    throw new BackendConfigurationError(`${where}: timeout-seconds must be a positive whole number`);
+  }
+  const budget = value["budget-usd"];
+  if (budget !== void 0 && (typeof budget !== "number" || !Number.isFinite(budget) || budget <= 0)) {
+    throw new BackendConfigurationError(`${where}: budget-usd must be a positive number`);
+  }
+  return {
+    source: { kind, value: text(value[kind], kind, where) },
+    run: {
+      platform,
+      agent,
+      role: text(value.role, "role", where),
+      promptFile: text(value["prompt-file"], "prompt-file", where),
+      ...value.deliver === void 0 ? {} : { deliver: text(value.deliver, "deliver", where) },
+      ...value["result-output"] === void 0 ? {} : { resultOutput: text(value["result-output"], "result-output", where) },
+      ...timeout === void 0 ? {} : { timeoutSeconds: timeout },
+      ...budget === void 0 ? {} : { budgetUsd: budget }
+    }
+  };
+}
+async function agentCoreRunFor(workspace, source) {
+  const raw = await workspaceFile(workspace, BACKEND_CONFIG_PATH, BACKEND_CONFIG_PATH, true);
+  if (raw === void 0) return void 0;
+  let parsed;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    throw new BackendConfigurationError(`${BACKEND_CONFIG_PATH} is not valid JSON`);
+  }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw new BackendConfigurationError(`${BACKEND_CONFIG_PATH} must be a JSON object`);
+  }
+  const config = parsed;
+  const unknown = Object.keys(config).filter((key) => !["backend", "platform-url", "runs"].includes(key));
+  if (unknown.length) throw new BackendConfigurationError(`${BACKEND_CONFIG_PATH} has unknown keys: ${unknown.join(", ")}`);
+  if (config.backend === "steward") return void 0;
+  if (config.backend !== "agentcore") {
+    throw new BackendConfigurationError(`${BACKEND_CONFIG_PATH}: backend must be "agentcore" or "steward"`);
+  }
+  let platform;
+  try {
+    platform = platformOrigin(typeof config["platform-url"] === "string" ? config["platform-url"] : void 0);
+  } catch (error) {
+    throw new BackendConfigurationError(`${BACKEND_CONFIG_PATH}: ${error.message}`);
+  }
+  if (!Array.isArray(config.runs) || config.runs.length === 0) {
+    throw new BackendConfigurationError(`${BACKEND_CONFIG_PATH}: runs must list at least one run`);
+  }
+  const runs = config.runs.map((entry, index) => mappedRun(entry, index, platform));
+  const match = runs.filter(({ source: candidate }) => candidate.kind === source.kind && candidate.value === source.value);
+  if (match.length !== 1) {
+    throw new BackendConfigurationError(match.length === 0 ? `${BACKEND_CONFIG_PATH} maps no run for ${source.kind} ${JSON.stringify(source.value)}` : `${BACKEND_CONFIG_PATH} maps ${source.kind} ${JSON.stringify(source.value)} more than once`);
+  }
+  return match[0].run;
+}
+var requestCategory = (status) => {
+  if (status === 401) return "authentication";
+  if (status === 403 || status === 404) return "authorization";
+  if (status === 409) return "conflict";
+  if (status === 400 || status === 422) return "validation";
+  if (status !== void 0 && status >= 500) return "dependency";
+  return "transport";
+};
+var UNRECOGNIZED = [
+  /^GitHub Actions identity was refused by the platform$/u,
+  /^run is unavailable to this workflow$/u,
+  /^platform request failed \(HTTP \d+\)$/u
+];
+function recognizedCode(error) {
+  if (error.code === void 0 || !/^[a-z]+(?:_[a-z]+)*$/u.test(error.code)) return void 0;
+  return UNRECOGNIZED.some((pattern) => pattern.test(error.message)) ? void 0 : error.code;
+}
+function failure(metadata) {
+  return new StewardRunFailure({ version: FAILURE_METADATA_VERSION, ...metadata });
+}
+async function runOnAgentCore(config, workspace, run, dependencies) {
+  try {
+    const declaredOutputs = parseWorkspacePaths(config.outputPaths);
+    const unproduced = declaredOutputs.filter((path) => path !== run.resultOutput);
+    if (unproduced.length) {
+      throw new BackendConfigurationError(`AgentCore writes only the result-output ${run.resultOutput === void 0 ? "(none is mapped)" : JSON.stringify(run.resultOutput)}; declared outputs it can't produce: ${unproduced.join(", ")}`);
+    }
+    const prompt = await workspaceFile(workspace, run.promptFile, `prompt-file ${JSON.stringify(run.promptFile)}`);
+    if (!prompt?.trim()) throw new BackendConfigurationError(`prompt-file ${JSON.stringify(run.promptFile)} is empty`);
+    const inputs = parseWorkspacePaths(config.inputPaths);
+    const oidc = (() => {
+      try {
+        return oidcConfiguration(dependencies.environment);
+      } catch (error) {
+        throw new BackendConfigurationError(error.message);
+      }
+    })();
+    let created = false;
+    let runId;
+    const platformConfig = { platform: run.platform, oidcUrl: oidc.url, oidcRequestToken: oidc.requestToken };
+    let view;
+    try {
+      view = await runOnPlatform(platformConfig, {
+        agent: run.agent,
+        role: run.role,
+        // The runtime works on the repository's own checkout; the Task's declared inputs are named, not uploaded.
+        prompt: inputs.length ? `${prompt.trimEnd()}
+
+Input paths in the repository:
+${inputs.map((path) => `- ${path}`).join("\n")}
+` : prompt,
+        key: dependencies.idempotencyKey,
+        ...run.deliver === void 0 ? {} : { deliver: run.deliver },
+        ...run.timeoutSeconds === void 0 ? {} : { timeoutSeconds: run.timeoutSeconds },
+        ...run.budgetUsd === void 0 ? {} : { budgetUsd: run.budgetUsd }
+      }, {
+        fetch: dependencies.fetch,
+        now: dependencies.now,
+        wait: dependencies.wait,
+        onCreated: async ({ id, runUrl }) => {
+          created = true;
+          runId = id;
+          if (dependencies.cancelStateFile !== void 0) {
+            await (0, import_promises5.writeFile)(dependencies.cancelStateFile, `${RECORD_PREFIX}${id}
+`, { encoding: "utf8", flag: "wx" }).catch(() => dependencies.writeAnnotation(
+              "notice",
+              "AgentCore run cancel unavailable",
+              "The run could not be recorded for cancellation if this job is stopped."
+            ));
+          }
+          await dependencies.setOutput("task-uid", id);
+          await dependencies.setOutput("runtime-uid", "");
+          await dependencies.writeAnnotation("notice", "AgentCore run", runUrl);
+        }
+      });
+    } catch (error) {
+      if (dependencies.stopped() && runId !== void 0) {
+        await cancelRecordedRun(platformConfig, runId, dependencies);
+        await dependencies.setOutput("status", "cancelled");
+        throw failure({ phase: "cancelled", failureCategory: "cancelled", cleanupCategory: "not-required" });
+      }
+      const stage = created ? "poll" : "submit";
+      if (error instanceof PlatformRequestError) {
+        const code = recognizedCode(error);
+        throw failure({
+          phase: "unavailable",
+          failureCategory: requestCategory(error.httpStatus),
+          cleanupCategory: "not-required",
+          requestStage: stage,
+          ...error.httpStatus === void 0 ? {} : { httpStatus: error.httpStatus },
+          ...code === void 0 ? {} : { errorCode: code },
+          failureReason: error.message
+        });
+      }
+      const deadline = /deadline/u.test(error.message);
+      throw failure({
+        phase: "unavailable",
+        failureCategory: deadline ? "timeout" : "transport",
+        cleanupCategory: "not-required",
+        requestStage: stage,
+        failureReason: deadline ? "The AgentCore run didn't finish by its deadline." : "The AgentCore platform couldn't be reached or answered unexpectedly."
+      });
+    }
+    if (dependencies.cancelStateFile !== void 0) await (0, import_promises5.rm)(dependencies.cancelStateFile, { force: true }).catch(() => void 0);
+    await dependencies.setOutput("status", view.status);
+    if (view.status !== "succeeded") {
+      await dependencies.writeAnnotation("error", "AgentCore run did not succeed", view.status === "cancelled" ? "The AgentCore run was cancelled. Its page has the details." : "The AgentCore run failed. Its page has the details.");
+      throw failure({
+        phase: view.status === "cancelled" ? "cancelled" : "failed",
+        failureCategory: view.status === "cancelled" ? "cancelled" : "execution",
+        cleanupCategory: "not-required"
+      });
+    }
+    if (run.resultOutput !== void 0) {
+      await writeWorkspaceFile(import_node_stream.Readable.from([view.result ?? ""]), workspace, run.resultOutput);
+    }
+  } catch (error) {
+    if (error instanceof BackendConfigurationError) {
+      await dependencies.writeAnnotation("error", "steward-run AgentCore configuration", error.message);
+      throw failure({ phase: "unavailable", failureCategory: "configuration", cleanupCategory: "not-required" });
+    }
+    throw error;
+  }
+}
+async function cancelRecordedRun(config, runId, dependencies) {
+  try {
+    await cancelPlatformRun(config, runId, { fetch: dependencies.fetch });
+    if (dependencies.cancelStateFile !== void 0) await (0, import_promises5.rm)(dependencies.cancelStateFile, { force: true }).catch(() => void 0);
+    await dependencies.writeAnnotation("notice", "AgentCore run cancelled", `Cancelled AgentCore run ${runId}.`);
+    return true;
+  } catch {
+    await dependencies.writeAnnotation(
+      "notice",
+      "AgentCore run cancel failed",
+      `The AgentCore run ${runId} could not be cancelled; it ends at its deadline.`
+    );
+    return false;
+  }
+}
+function recordedAgentCoreRun(recorded) {
+  const value = recorded.endsWith("\n") ? recorded.slice(0, -1) : recorded;
+  if (!value.startsWith(RECORD_PREFIX)) return void 0;
+  const runId = value.slice(RECORD_PREFIX.length);
+  return RUN_ID.test(runId) ? runId : void 0;
+}
+async function cancelRecordedAgentCoreRun(runId, config, workspace, dependencies) {
+  let run;
+  let oidc;
+  try {
+    run = await agentCoreRunFor(workspace, taskSource(config));
+    oidc = oidcConfiguration(dependencies.environment);
+  } catch {
+    run = void 0;
+    oidc = void 0;
+  }
+  if (!run) {
+    await dependencies.writeAnnotation(
+      "notice",
+      "AgentCore run cancel failed",
+      `The AgentCore run ${runId} could not be cancelled; it ends at its deadline.`
+    );
+    return;
+  }
+  await cancelRecordedRun({ platform: run.platform, oidcUrl: oidc.url, oidcRequestToken: oidc.requestToken }, runId, dependencies);
+}
+
+// src/lifecycle.ts
+var import_node_crypto3 = require("node:crypto");
+var import_promises7 = require("node:timers/promises");
+
 // src/execution-log.ts
 var import_node_crypto2 = require("node:crypto");
 var sensitiveOutputWarning = "::warning title=Sensitive Steward execution log::Full Task stdout and stderr may contain prompts, repository data, model output, and tool results.\n";
@@ -30117,7 +30626,7 @@ function safeCommandToken(value) {
 async function replayStream(label, body, write, commandToken) {
   const channel = label;
   const token = safeCommandToken(commandToken());
-  let failure;
+  let failure2;
   try {
     await write(channel, `::group::Steward Task ${label}
 `);
@@ -30126,20 +30635,20 @@ async function replayStream(label, body, write, commandToken) {
     await write(channel, body);
     if (body.length === 0 || body.at(-1) !== 10) await write(channel, "\n");
   } catch (error) {
-    failure = error;
+    failure2 = error;
   }
   try {
     await write(channel, `::${token}::
 `);
   } catch (error) {
-    failure ??= error;
+    failure2 ??= error;
   }
   try {
     await write(channel, "::endgroup::\n");
   } catch (error) {
-    failure ??= error;
+    failure2 ??= error;
   }
-  if (failure !== void 0) throw failure;
+  if (failure2 !== void 0) throw failure2;
 }
 async function replayExecutionTranscript(transcript, dependencies = {}) {
   const write = dependencies.write ?? defaultWrite;
@@ -30150,8 +30659,8 @@ async function replayExecutionTranscript(transcript, dependencies = {}) {
 }
 
 // src/steward-client.ts
-var import_promises5 = require("node:timers/promises");
-var import_node_stream = require("node:stream");
+var import_promises6 = require("node:timers/promises");
+var import_node_stream2 = require("node:stream");
 var taskPhases = [
   "submitted",
   "parked",
@@ -30454,7 +30963,7 @@ var StewardClient = class {
     this.#baseUrl = validatedBaseUrl(options.baseUrl);
     this.#getToken = options.getToken;
     this.#fetch = options.fetch ?? fetch;
-    this.#sleep = options.sleep ?? (async (milliseconds, signal) => (0, import_promises5.setTimeout)(milliseconds, void 0, { signal }));
+    this.#sleep = options.sleep ?? (async (milliseconds, signal) => (0, import_promises6.setTimeout)(milliseconds, void 0, { signal }));
     this.#maxAttempts = options.maxAttempts ?? 4;
   }
   async #request(method, path, options) {
@@ -30646,7 +31155,7 @@ var StewardClient = class {
         ...correlationId === void 0 ? {} : { correlationId }
       });
     }
-    return import_node_stream.Readable.fromWeb(response.body);
+    return import_node_stream2.Readable.fromWeb(response.body);
   }
   async downloadTaskLog(taskUid, stream) {
     const response = await this.#request(
@@ -30864,8 +31373,8 @@ async function writeAgentLogNotice(dependencies, notice) {
   } catch {
   }
 }
-async function writeRefusalNotice(dependencies, failure) {
-  const refusal = formatRefusalDetails(failure.errorCode, failure.failureReason);
+async function writeRefusalNotice(dependencies, failure2) {
+  const refusal = formatRefusalDetails(failure2.errorCode, failure2.failureReason);
   if (refusal !== void 0) {
     await writeAgentLogNotice(
       dependencies,
@@ -30934,7 +31443,7 @@ async function runWorkflow(config, workspace, dependencies) {
     }
     return createInputArchive(workspace, inputPaths);
   };
-  const sleep = dependencies.sleep ?? (async (milliseconds, signal) => (0, import_promises6.setTimeout)(milliseconds, void 0, { signal }));
+  const sleep = dependencies.sleep ?? (async (milliseconds, signal) => (0, import_promises7.setTimeout)(milliseconds, void 0, { signal }));
   let created;
   let terminal;
   let result;
@@ -31087,14 +31596,14 @@ async function runWorkflow(config, workspace, dependencies) {
 
 // src/transport.ts
 var import_node_crypto4 = require("node:crypto");
-var import_promises7 = require("node:fs/promises");
+var import_promises8 = require("node:fs/promises");
 var import_node_tls = require("node:tls");
 var import_undici = __toESM(require_undici(), 1);
 var certificatePattern = /-----BEGIN CERTIFICATE-----[\s\S]*?-----END CERTIFICATE-----/gu;
 async function trustedCaBundle(path) {
   let source;
   try {
-    source = await (0, import_promises7.readFile)(path, "utf8");
+    source = await (0, import_promises8.readFile)(path, "utf8");
   } catch {
     throw new Error("Steward CA certificate file could not be read");
   }
@@ -31141,7 +31650,7 @@ function actionOutputWriter(path) {
       throw new Error("refusing to write an unsafe GitHub Actions output");
     }
     if (!path) throw new Error("required GitHub environment GITHUB_OUTPUT is missing");
-    await (0, import_promises8.appendFile)(path, `${name}=${value}
+    await (0, import_promises9.appendFile)(path, `${name}=${value}
 `, { encoding: "utf8" });
   };
 }
@@ -31155,8 +31664,8 @@ function safeFailure(error) {
   };
   return new StewardRunFailure(metadata);
 }
-async function reportActionFailure(failure, setActionOutput, stopped) {
-  const safe = sanitizeFailureMetadata(failure.metadata);
+async function reportActionFailure(failure2, setActionOutput, stopped) {
+  const safe = sanitizeFailureMetadata(failure2.metadata);
   await publishFailureMetadata(safe, {
     writeAnnotation: async (value, title) => {
       process.stdout.write(
@@ -31169,7 +31678,7 @@ async function reportActionFailure(failure, setActionOutput, stopped) {
       const path = process.env.GITHUB_STEP_SUMMARY?.trim();
       if (!path) return;
       try {
-        await (0, import_promises8.appendFile)(path, value, { encoding: "utf8" });
+        await (0, import_promises9.appendFile)(path, value, { encoding: "utf8" });
       } catch {
       }
     }
@@ -31255,7 +31764,7 @@ function cancellableTasks(client, stateFile, stopped) {
       const task = await client.submitTask(request, idempotencyKey);
       if (stateFile === void 0) return task;
       try {
-        await (0, import_promises8.writeFile)(stateFile, `${task.taskUid}
+        await (0, import_promises9.writeFile)(stateFile, `${task.taskUid}
 `, { encoding: "utf8", flag: "wx" });
       } catch {
         process.stdout.write(
@@ -31277,7 +31786,7 @@ function cancellableTasks(client, stateFile, stopped) {
         if (stopped()) cancelFailureNotice(` ${taskUid}: ${cancelFailureReason(error)}`);
         throw error;
       }
-      if (stateFile !== void 0) await (0, import_promises8.rm)(stateFile, { force: true }).catch(() => void 0);
+      if (stateFile !== void 0) await (0, import_promises9.rm)(stateFile, { force: true }).catch(() => void 0);
       if (stopped()) process.stdout.write(`Cancelled Steward run ${taskUid}
 `);
       return task;
@@ -31290,10 +31799,23 @@ async function cancelRecordedTask() {
   if (!stateFile) return;
   let recorded;
   try {
-    recorded = await (0, import_promises8.readFile)(stateFile, "utf8");
+    recorded = await (0, import_promises9.readFile)(stateFile, "utf8");
   } catch (error) {
     if (error.code === "ENOENT") return;
     cancelFailureNotice(": the recorded Steward Task could not be read");
+    return;
+  }
+  const agentCoreRun = recordedAgentCoreRun(recorded);
+  if (agentCoreRun !== void 0) {
+    await cancelRecordedAgentCoreRun(agentCoreRun, readActionConfig(process.env), requiredEnvironment("GITHUB_WORKSPACE"), {
+      environment: process.env,
+      fetch,
+      cancelStateFile: stateFile,
+      writeAnnotation: async (level, title, value) => {
+        process.stdout.write(`::${level} title=${commandProperty(title)}::${commandData(value)}
+`);
+      }
+    }).catch(() => cancelFailureNotice(`: the recorded AgentCore run could not be cancelled`));
     return;
   }
   const taskUid = recorded.endsWith("\n") ? recorded.slice(0, -1) : recorded;
@@ -31306,7 +31828,7 @@ async function cancelRecordedTask() {
   try {
     const client = await stewardClient(readActionConfig(process.env), controller.signal, transports);
     await client.finalizeTask(taskUid);
-    await (0, import_promises8.rm)(stateFile, { force: true }).catch(() => void 0);
+    await (0, import_promises9.rm)(stateFile, { force: true }).catch(() => void 0);
     process.stdout.write(`Cancelled Steward run ${taskUid}
 `);
   } catch (error) {
@@ -31315,6 +31837,8 @@ async function cancelRecordedTask() {
     await Promise.allSettled([...transports].map((transport) => transport.close()));
   }
 }
+var commandData = (value) => value.replace(/%/gu, "%25").replace(/\r/gu, "%0D").replace(/\n/gu, "%0A");
+var commandProperty = (value) => commandData(value).replace(/:/gu, "%3A").replace(/,/gu, "%2C");
 async function main(args = process.argv.slice(2)) {
   const controller = new AbortController();
   const transports = /* @__PURE__ */ new Set();
@@ -31351,6 +31875,43 @@ async function main(args = process.argv.slice(2)) {
     }
     const config = readActionConfig(process.env);
     const idempotencyKey = explicitIdempotencyKey ?? createIdempotencyKey(process.env, config);
+    const agentCore = await agentCoreRunFor(workspace, taskSource(config));
+    if (agentCore) {
+      await runOnAgentCore(config, workspace, agentCore, {
+        environment: process.env,
+        fetch,
+        now: Date.now,
+        // The wait between polls ends at once when the job is stopped, so the run is cancelled straight away.
+        wait: (milliseconds) => new Promise((resolveWait, rejectWait) => {
+          if (controller.signal.aborted) {
+            rejectWait(new Error("stopped"));
+            return;
+          }
+          const timer = setTimeout(resolveWait, milliseconds);
+          controller.signal.addEventListener(
+            "abort",
+            () => {
+              clearTimeout(timer);
+              rejectWait(new Error("stopped"));
+            },
+            { once: true }
+          );
+        }),
+        idempotencyKey,
+        stopped: () => stopped,
+        ...process.env.STEWARD_RUN_CANCEL_STATE_FILE?.trim() ? { cancelStateFile: process.env.STEWARD_RUN_CANCEL_STATE_FILE.trim() } : {},
+        setOutput: setActionOutput,
+        writeAnnotation: async (level, title, value) => {
+          process.stdout.write(`::${level} title=${commandProperty(title)}::${commandData(value)}
+`);
+        }
+      });
+      await setActionOutput("outcome", "success");
+      await setActionOutput("failure-category", "");
+      await setActionOutput("http-status", "");
+      await setActionOutput("error-code", "");
+      return;
+    }
     const client = await stewardClient(config, controller.signal, transports);
     const stateFile = process.env.STEWARD_RUN_CANCEL_STATE_FILE?.trim() || void 0;
     await runWorkflow(config, workspace, {
@@ -31366,9 +31927,9 @@ async function main(args = process.argv.slice(2)) {
     await setActionOutput("http-status", "");
     await setActionOutput("error-code", "");
   } catch (error) {
-    const failure = safeFailure(error);
-    await reportActionFailure(failure, setActionOutput, stopped);
-    throw failure;
+    const failure2 = safeFailure(error);
+    await reportActionFailure(failure2, setActionOutput, stopped);
+    throw failure2;
   } finally {
     process.off("SIGINT", cancel);
     process.off("SIGTERM", cancel);
