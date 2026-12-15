@@ -7,6 +7,11 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.11] - 2026-12-15
+
+The v0.8.10 tag is an incomplete publication and must not be used: it was tagged before its release surfaces carried
+its version, and its release workflow stopped before publishing anything. v0.8.11 carries the same changes.
+
 ### Added
 
 - The shared security scan runs bun audit over several bun lockfiles: `bun-lockfile` takes one path per line, for a
@@ -466,7 +471,9 @@ v0.8.1, which carries these changes unchanged.
 Releases v0.1.0 through v0.3.9 and their immutable tags are available in the
 [GitHub release history](https://github.com/apelogic-ai/steward-run/releases).
 
-[Unreleased]: https://github.com/apelogic-ai/steward-run/compare/v0.8.8...HEAD
+[Unreleased]: https://github.com/apelogic-ai/steward-run/compare/v0.8.11...HEAD
+[0.8.11]: https://github.com/apelogic-ai/steward-run/compare/v0.8.9...v0.8.11
+[0.8.9]: https://github.com/apelogic-ai/steward-run/compare/v0.8.8...v0.8.9
 [0.8.8]: https://github.com/apelogic-ai/steward-run/compare/v0.8.7...v0.8.8
 [0.8.7]: https://github.com/apelogic-ai/steward-run/compare/v0.8.6...v0.8.7
 [0.8.6]: https://github.com/apelogic-ai/steward-run/compare/v0.8.5...v0.8.6
