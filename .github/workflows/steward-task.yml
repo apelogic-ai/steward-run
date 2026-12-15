@@ -102,7 +102,7 @@ jobs:
     runs-on: ${{ inputs.runner-label }}
     timeout-minutes: ${{ inputs.job-timeout-minutes }}
     container:
-      image: ghcr.io/apelogic-ai/steward-run@sha256:3de8236ca9f9295834fedaf77010635e44bc9e83ed22d7e2db4cf9860d6b0cd7
+      image: ghcr.io/apelogic-ai/steward-run@sha256:67c4b11692cec22235c4b9cbc292366946146f1f70e34fd82d9f053eb243bb88
     permissions:
       contents: read
       id-token: write
