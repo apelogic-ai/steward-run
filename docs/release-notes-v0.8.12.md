@@ -1,11 +1,13 @@
-# steward-run v0.8.11
+# steward-run v0.8.12
 
-v0.8.11 adds a second backend that a repository chooses for itself with no pipeline edit, and a reusable security
+v0.8.12 adds a second backend that a repository chooses for itself with no pipeline edit, and a reusable security
 scan with a fix flow for steward-run's own dependencies. The signed release manifest remains schema 3 and binds the
 exact action and workflow commit, runner image, chart, checksums, SBOM, provenance, and signature bundles.
 
-The v0.8.10 tag is an incomplete publication and must not be used: it was tagged before its release surfaces carried
-its version, and its release workflow stopped before publishing anything. v0.8.11 carries the same changes.
+The v0.8.10 and v0.8.11 tags are incomplete publications and must not be used. v0.8.10 was tagged before its release
+surfaces carried its version, and v0.8.11 before its governed job container was bootstrapped and pinned; neither
+release workflow published anything. v0.8.12 carries the same changes, released in the order
+[docs/releasing.md](releasing.md) sets out.
 
 ## An AgentCore backend, chosen per repository
 
@@ -49,7 +51,7 @@ its version, and its release workflow stopped before publishing anything. v0.8.1
 
 ## Release integrity
 
-The governed job-container image is bootstrapped and signed for v0.8.11 before tagging, then pinned by immutable
+The governed job-container image is bootstrapped and signed for v0.8.12 before tagging, then pinned by immutable
 multi-platform digest in the container-based reusable workflow. The non-publishing release preflight verifies both
 platform images, their release labels, the default-branch bootstrap signature, revision ancestry, and Dockerfile
 continuity. The self-hosted and vendored workflows do not declare a job container and therefore have no image digest
