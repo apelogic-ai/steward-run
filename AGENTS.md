@@ -12,6 +12,9 @@ be used. Releases therefore must be fully verified **before** the tag exists.
 
 ### Preparing a release
 
+The full runbook, with the commands, is [docs/releasing.md](docs/releasing.md): version pull request, bootstrap,
+pin pull request with the preflight, then the tag.
+
 1. **Bootstrap and pin the governed job container first.** The release
    workflow promotes a job-container image whose version label must equal the
    release version, signed by the default-branch workflow identity (see
