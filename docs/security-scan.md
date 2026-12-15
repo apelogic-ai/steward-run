@@ -10,7 +10,7 @@ one GitHub issue per advisory and package. It describes the workflow as of the f
     `11.20.0`). Corepack, which ships with the workflow's Node, downloads that release and checks its npm
     registry signature. The release runs even when the project's `packageManager` names another one, so set
     `pnpm-version` to match it;
-  - `bun audit` over `bun-lockfile`;
+  - `bun audit` over each lockfile in `bun-lockfile`, one per line (a repository can have several bun projects);
   - `govulncheck` over the modules in `go-modules`.
 - **Issues**:
   - The title is `[security] <advisory id> <package>: <summary>`.

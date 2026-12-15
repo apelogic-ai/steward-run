@@ -1,0 +1,53 @@
+name: Dependency scan
+
+# Scans steward-run's own npm lockfile (npm audit) with this repository's shared security scan
+# (security-scan.yml), which keeps one issue per advisory and package, labelled `security` and `severity:*`; the
+# security fix flow (.hypershell/flows/cve-fix.yaml) works those issues. The plan job runs for pull requests and any
+# ref but main with a read-only token and only prints the plan; the sync job, the only one that can write issues,
+# runs only on main (push, the hourly schedule, or a manual run). Both run only in this repository: mirrors and forks
+# that copy its workflows don't scan or open issues. The shared scan and its issue script come from this same commit.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "37 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+# Runs that change issues never overlap, so a push and the schedule can't both open the same issue.
+concurrency:
+  group: dependency-scan-${{ github.event_name == 'pull_request' && github.ref || 'sync' }}
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    name: dependency scan / plan
+    if: >-
+      github.repository == 'apelogic-ai/steward-run'
+      && (github.ref != 'refs/heads/main' || github.event_name == 'pull_request')
+    permissions:
+      contents: read
+    uses: ./.github/workflows/security-scan.yml
+    with:
+      repository: apelogic-ai/steward-run
+      mode: plan
+      scan-ref: ${{ github.sha }}
+      npm-lockfiles: package-lock.json
+
+  sync:
+    name: dependency scan / sync issues
+    if: >-
+      github.repository == 'apelogic-ai/steward-run'
+      && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    permissions:
+      contents: read
+      issues: write
+    uses: ./.github/workflows/security-scan.yml
+    with:
+      repository: apelogic-ai/steward-run
+      mode: sync
+      scan-ref: ${{ github.sha }}
+      npm-lockfiles: package-lock.json
