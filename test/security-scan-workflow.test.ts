@@ -56,16 +56,26 @@ describe("the shared security scan's scanner steps", () => {
 
   it("passes bun audit's output on when bun audit exits 1 for advisories it found", () => {
     const fakes = 'bun() { echo "{}"; return 1; }';
-    const { status, args, stderr } = runStep("Scan a bun lockfile with bun audit", fakes, { LOCKFILE: "bun.lock" });
+    const { status, args, stderr } = runStep("Scan bun lockfiles with bun audit", fakes, { LOCKFILES: "bun.lock" });
     assert.equal(status, 0, stderr);
     assert.match(args, /--bun-audit\nbun\.lock=/u);
   });
 
+  // A repository can have more than one bun project, each with its own bun.lock (for example a root and a web app).
+  it("runs bun audit in each lockfile's directory and passes each output on", () => {
+    const fakes = 'bun() { echo "$(basename "$PWD")" >&2; echo "{}"; return 1; }';
+    const { status, args, stderr } = runStep("Scan bun lockfiles with bun audit", fakes,
+      { LOCKFILES: "bun.lock\napps/web/bun.lock" }, ["apps/web"]);
+    assert.equal(status, 0, stderr);
+    assert.match(stderr, /^repo\nweb$/mu);
+    assert.match(args, /--bun-audit\nbun\.lock=.*bun-audit-0\.json\n--bun-audit\napps\/web\/bun\.lock=.*bun-audit-1\.json\n/u);
+  });
+
   it("fails the job when bun audit itself fails", () => {
     const fakes = 'bun() { echo "registry unreachable" >&2; return 2; }';
-    const { status, stdout, args } = runStep("Scan a bun lockfile with bun audit", fakes, { LOCKFILE: "bun.lock" });
+    const { status, stdout, args } = runStep("Scan bun lockfiles with bun audit", fakes, { LOCKFILES: "bun.lock" });
     assert.equal(status, 2);
-    assert.match(stdout, /::error::bun audit failed with exit code 2/u);
+    assert.match(stdout, /::error::bun audit failed with exit code 2 for bun\.lock/u);
     assert.equal(args, "");
   });
 
@@ -116,5 +126,35 @@ describe("the shared security scan's scanner steps", () => {
     const { status, stdout } = runStep("Scan Go modules with govulncheck", fakeGo("app"), goEnv, ["app", "tools"]);
     assert.notEqual(status, 0);
     assert.match(stdout, /::error::govulncheck could not scan app\/go\.mod/u);
+  });
+});
+
+// steward-run scans its own dependencies with the shared scan, at the same commit: the plan job can't write
+// issues, and only main, never a pull request, syncs them.
+describe("steward-run's own dependency scan", () => {
+  interface Job { if: string; permissions: Record<string, string>; uses: string; with: Record<string, string> }
+  const caller = parse(readFileSync(new URL("../.github/workflows/dependency-scan.yml", import.meta.url), "utf8")) as {
+    permissions: Record<string, string>; jobs: { plan: Job; sync: Job };
+  };
+
+  it("calls the shared scan at this commit over its own npm lockfile", () => {
+    for (const job of [caller.jobs.plan, caller.jobs.sync]) {
+      assert.equal(job.uses, "./.github/workflows/security-scan.yml");
+      assert.equal(job.with.repository, "apelogic-ai/steward-run");
+      assert.equal(job.with["scan-ref"], "${{ github.sha }}");
+      assert.equal(job.with["npm-lockfiles"], "package-lock.json");
+    }
+    assert.deepEqual(caller.permissions, {});
+  });
+
+  it("gives only the main-branch sync job write access to issues", () => {
+    assert.deepEqual(caller.jobs.plan.permissions, { contents: "read" });
+    assert.equal(caller.jobs.plan.with.mode, "plan");
+    assert.deepEqual(caller.jobs.sync.permissions, { contents: "read", issues: "write" });
+    assert.equal(caller.jobs.sync.with.mode, "sync");
+    assert.match(caller.jobs.sync.if, /github\.ref == 'refs\/heads\/main' && github\.event_name != 'pull_request'/u);
+    for (const job of [caller.jobs.plan, caller.jobs.sync]) {
+      assert.match(job.if, /github\.repository == 'apelogic-ai\/steward-run'/u);
+    }
   });
 });

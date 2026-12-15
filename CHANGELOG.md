@@ -9,6 +9,10 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- The shared security scan runs bun audit over several bun lockfiles: `bun-lockfile` takes one path per line, for a
+  repository with more than one bun project. A single path works as before.
+- steward-run scans its own dependencies (npm audit, with the shared scan) and runs a security fix flow on them.
+
 - An AgentCore backend, chosen per repository with no pipeline edit.
   - A repository opts in with `.hypershell/steward-run.json`, which maps each Task source the pipeline already passes
     (`workflow`, `invocation-path` or `package-path`) to an AgentCore agent and role, a prompt file and an optional

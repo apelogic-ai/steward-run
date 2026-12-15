@@ -3,7 +3,7 @@ name: Security scan (reusable)
 # A repository calls this workflow to scan its dependencies and keep one GitHub issue per advisory and package,
 # labelled `security` and `severity:<level>`: it opens the issue, keeps it current, and closes it when a scan no
 # longer finds the advisory. Scanners run only for the inputs given: cargo deny (with deny.toml's ignore list),
-# npm audit, pnpm audit, bun audit and govulncheck. See docs/security-scan.md for a caller.
+# npm audit, pnpm audit, bun audit (over each listed bun.lock) and govulncheck. See docs/security-scan.md for a caller.
 #
 # Write access is split by the caller: a plan job with `contents: read` passes `mode: plan` (pull requests and
 # any ref other than main), and a sync job with `issues: write` passes `mode: sync` (main only). This workflow
@@ -57,7 +57,7 @@ on:
         type: string
         default: "11.20.0"
       bun-lockfile:
-        description: A bun.lock path to scan with bun audit.
+        description: bun.lock paths to scan with bun audit, one per line.
         required: false
         type: string
         default: ""
@@ -226,23 +226,28 @@ jobs:
         with:
           bun-version: ${{ inputs.bun-version }}
 
-      - name: Scan a bun lockfile with bun audit
+      - name: Scan bun lockfiles with bun audit
         if: inputs.bun-lockfile != ''
         env:
-          LOCKFILE: ${{ inputs.bun-lockfile }}
+          LOCKFILES: ${{ inputs.bun-lockfile }}
         run: |
           set -uo pipefail
           out="$RUNNER_TEMP/scan-out"
           mkdir -p "$out"
-          # bun audit exits 1 when it finds advisories, and GitHub runs this script with bash -e: capture the exit
-          # code instead of stopping on it. Anything but 0 or 1 is a scanner error.
-          code=0
-          (cd "$(dirname "$LOCKFILE")" && bun audit --json) > "$out/bun-audit.json" || code=$?
-          if [ "$code" -ne 0 ] && [ "$code" -ne 1 ]; then
-            echo "::error::bun audit failed with exit code $code"
-            exit "$code"
-          fi
-          printf -- '--bun-audit\n%s=%s\n' "${LOCKFILE#./}" "$out/bun-audit.json" >> "$out/args"
+          index=0
+          while IFS= read -r lockfile; do
+            [ -n "$lockfile" ] || continue
+            # bun audit exits 1 when it finds advisories, and GitHub runs this script with bash -e: capture the exit
+            # code instead of stopping on it. Anything but 0 or 1 is a scanner error.
+            code=0
+            (cd "$(dirname "$lockfile")" && bun audit --json) > "$out/bun-audit-$index.json" || code=$?
+            if [ "$code" -ne 0 ] && [ "$code" -ne 1 ]; then
+              echo "::error::bun audit failed with exit code $code for $lockfile"
+              exit "$code"
+            fi
+            printf -- '--bun-audit\n%s=%s\n' "${lockfile#./}" "$out/bun-audit-$index.json" >> "$out/args"
+            index=$((index + 1))
+          done <<< "$LOCKFILES"
 
       - name: Install Go
         if: inputs.go-modules != ''
