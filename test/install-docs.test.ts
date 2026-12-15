@@ -311,3 +311,19 @@ test("current authentication, task sources, timeout, links, and examples cannot 
     }
   }
 });
+
+// v0.8.10 and the first v0.8.11 tag were pushed before the job container was bootstrapped and pinned, and failed to
+// publish. The maintainer runbook keeps the order: version pull request, bootstrap, pin pull request, then the tag.
+test("the release runbook orders the steps so the tag comes last", async () => {
+  const [runbook, agents] = await Promise.all([
+    readFile(new URL("../docs/releasing.md", import.meta.url), "utf8"),
+    readFile(new URL("../AGENTS.md", import.meta.url), "utf8"),
+  ]);
+  const headings = [...runbook.matchAll(/^## (\d)\. (.+)$/gmu)].map((match) => match[2]);
+  assert.deepEqual(headings, ["Version pull request", "Bootstrap the job container", "Pin pull request", "Tag"]);
+  assert.match(runbook, /operation=bootstrap/u);
+  assert.match(runbook, /operation=preflight/u);
+  assert.match(runbook, /jobs\.governed\.container\.image/u);
+  assert.match(runbook, /test\/workflow-contract\.test\.ts/u);
+  assert.match(agents, /\[docs\/releasing\.md\]\(docs\/releasing\.md\)/u);
+});
