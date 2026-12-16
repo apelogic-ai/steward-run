@@ -50,9 +50,23 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      # Docker Hub refuses hosted runners: the daemon (buildx builder image, docker run) and buildkit (Dockerfile
+      # base images) pull Docker Hub images through Google's public mirror. References and digests are unchanged.
+      - name: Pull Docker Hub images through mirror.gcr.io
+        run: |
+          set -euo pipefail
+          config=/etc/docker/daemon.json
+          if sudo test -s "$config"; then current="$(sudo cat "$config")"; else current='{}'; fi
+          printf '%s' "$current" | jq '. + {"registry-mirrors": ["https://mirror.gcr.io"]}' | sudo tee "$config.new" >/dev/null
+          sudo mv "$config.new" "$config"
+          sudo systemctl restart docker
+          docker info --format '{{json .RegistryConfig.Mirrors}}' | grep -qF '"https://mirror.gcr.io/"'
       - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
         with:
           driver-opts: image=docker.io/moby/buildkit@sha256:28a898719c18a33f4e8000685287fa36fd0dd9560c6440227d3a732d79bb41d8
+          buildkitd-config-inline: |
+            [registry."docker.io"]
+              mirrors = ["mirror.gcr.io"]
       - name: Build thin ARC image
         run: |
           [[ "$(uname -m)" == "${{ matrix.hostArchitecture }}" ]]
