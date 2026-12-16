@@ -314,8 +314,8 @@ export async function main(args: readonly string[] = process.argv.slice(2)): Pro
     }
     const config = readActionConfig(process.env);
     const idempotencyKey = explicitIdempotencyKey ?? createIdempotencyKey(process.env, config);
-    // Actions variables choose this Task's backend independently. A selected AgentCore Task uses its repository
-    // mapping; otherwise the Steward path below is unchanged, with the same pipeline YAML, inputs and outputs.
+    // Repository configuration and the organization runner default choose this Task's backend independently. A
+    // selected AgentCore Task uses its mapping; otherwise the Steward path below is unchanged.
     const agentCore = await agentCoreRunFor(workspace, taskSource(config), process.env);
     if (agentCore) {
       await runOnAgentCore(config, workspace, agentCore, {

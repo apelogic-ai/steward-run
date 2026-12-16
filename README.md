@@ -205,33 +205,26 @@ error prints one notice and never changes the Task outcome.
 ## AgentCore backend
 
 A repository can send individual steward-run Tasks to an AgentCore platform instead of Steward, with no change to
-its pipelines. Backend selection comes from GitHub Actions variables, in this order:
+its pipelines. Backend selection comes from repository configuration and the organization runner, in this order:
 
-1. `STEWARD_RUN_TASK_BACKENDS`, a JSON object keyed first by Task source kind and then by the exact source value;
-2. `STEWARD_RUN_REPOSITORY_BACKEND`, the repository default;
-3. `STEWARD_RUN_ORGANIZATION_BACKEND`, the organization default;
+1. `task-backends` in `.hypershell/steward-run.json`, keyed first by Task source kind and then by the exact source;
+2. `repository-backend` in that file;
+3. `STEWARD_RUN_ORGANIZATION_BACKEND`, an optional environment value inherited from the organization runner;
 4. `steward` when none is set.
 
-The two default variables and every selected Task value must be `agentcore` or `steward`. For example, one repository
-can move one workflow Task while keeping another on Steward:
+The defaults and every selected Task value must be `agentcore` or `steward`. An organization that wants a default can
+set `STEWARD_RUN_ORGANIZATION_BACKEND` to either value in its runner-container environment. The repository file can
+override it for one repository or Task. For example:
 
 ```json
 {
-  "workflow": {
-    "fix-failing-check": "agentcore",
-    "propose-fix": "steward"
-  }
-}
-```
-
-Store that object as the value of `STEWARD_RUN_TASK_BACKENDS`. Changing only one entry back to `steward` rolls that
-Task back without changing another Task or the pipeline. Repository and organization defaults use their corresponding
-variables; a repository default overrides an organization default.
-
-An AgentCore-selected Task gets its declared run mapping from `.hypershell/steward-run.json`:
-
-```json
-{
+  "task-backends": {
+    "workflow": {
+      "fix-failing-check": "agentcore",
+      "propose-fix": "steward"
+    }
+  },
+  "repository-backend": "steward",
   "platform-url": "https://agents.example.com",
   "runs": [
     {
@@ -245,6 +238,9 @@ An AgentCore-selected Task gets its declared run mapping from `.hypershell/stewa
 }
 ```
 
+Changing only one `task-backends` entry back to `steward` rolls that Task back without changing another Task or the
+pipeline. An AgentCore-selected Task gets its declared run mapping from the `runs` list in the same file.
+
 - **Mapping.** Each run names exactly one Task source the pipeline already passes (`workflow`, `invocation-path` or
   `package-path`). It maps that source to an agent and role on the platform and to a prompt file in the repository.
   Optional fields: `deliver`, `result-output`, `timeout-seconds`, `budget-usd`.
@@ -254,10 +250,11 @@ An AgentCore-selected Task gets its declared run mapping from `.hypershell/stewa
   a run starts.
 - **Authentication.** The job's GitHub OIDC token, with the platform origin as its audience, so the job needs
   `permissions: id-token: write`, as it already does for Steward.
-- **Switching back.** A Task selected as `steward` does not read AgentCore mapping data. With no backend variables,
-  every Task keeps the Steward path.
-- **Refusals.** Malformed backend variables, an invalid selected value, or an AgentCore selection without exactly one
-  valid mapping for that Task fails with a plain reason before a run starts. A refusal from the platform, such as
+- **Switching back.** A Task selected as `steward` ignores AgentCore run mappings after the repository configuration
+  parses. With no repository selection or organization runner default, every Task keeps the Steward path.
+- **Refusals.** Malformed repository configuration, an invalid selected value or default, or an AgentCore selection
+  without exactly one valid mapping for that Task fails with a plain reason before a run starts. A platform refusal,
+  such as
   `repository_not_enrolled` when the role's App isn't installed on the repository, is reported in `error-code` and
   `http-status`.
 

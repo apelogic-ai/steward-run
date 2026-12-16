@@ -30336,8 +30336,6 @@ var RUN_KEYS = /* @__PURE__ */ new Set([
   "timeout-seconds",
   "budget-usd"
 ]);
-var TASK_BACKENDS_VARIABLE = "STEWARD_RUN_TASK_BACKENDS";
-var REPOSITORY_BACKEND_VARIABLE = "STEWARD_RUN_REPOSITORY_BACKEND";
 var ORGANIZATION_BACKEND_VARIABLE = "STEWARD_RUN_ORGANIZATION_BACKEND";
 var BackendConfigurationError = class extends Error {
   constructor(message) {
@@ -30357,28 +30355,22 @@ function backendValue(value, where, optional) {
   }
   return value;
 }
-function backendForTask(environment, source) {
-  const encoded = environment[TASK_BACKENDS_VARIABLE]?.trim();
+function backendForTask(config, environment, source) {
   let selected;
   let hasSelection = false;
-  if (encoded) {
-    let parsed;
-    try {
-      parsed = JSON.parse(encoded);
-    } catch {
-      throw new BackendConfigurationError(`${TASK_BACKENDS_VARIABLE} must be valid JSON`);
+  const configured = config["task-backends"];
+  if (configured !== void 0) {
+    if (!configured || typeof configured !== "object" || Array.isArray(configured)) {
+      throw new BackendConfigurationError(`${BACKEND_CONFIG_PATH}: task-backends must be a JSON object`);
     }
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-      throw new BackendConfigurationError(`${TASK_BACKENDS_VARIABLE} must be a JSON object`);
-    }
-    const taskBackends = parsed;
+    const taskBackends = configured;
     const unknown = Object.keys(taskBackends).filter((key) => !SOURCE_KEYS.includes(key));
     if (unknown.length) {
-      throw new BackendConfigurationError(`${TASK_BACKENDS_VARIABLE} has unknown keys: ${unknown.join(", ")}`);
+      throw new BackendConfigurationError(`${BACKEND_CONFIG_PATH}: task-backends has unknown keys: ${unknown.join(", ")}`);
     }
     for (const [kind, values2] of Object.entries(taskBackends)) {
       if (!values2 || typeof values2 !== "object" || Array.isArray(values2)) {
-        throw new BackendConfigurationError(`${TASK_BACKENDS_VARIABLE}.${kind} must be a JSON object`);
+        throw new BackendConfigurationError(`${BACKEND_CONFIG_PATH}: task-backends.${kind} must be a JSON object`);
       }
     }
     const values = taskBackends[source.kind];
@@ -30387,7 +30379,13 @@ function backendForTask(environment, source) {
       selected = values[source.value];
     }
   }
-  return (hasSelection ? backendValue(selected, "selected Task backend", false) : void 0) ?? backendValue(environment[REPOSITORY_BACKEND_VARIABLE], REPOSITORY_BACKEND_VARIABLE, true) ?? backendValue(environment[ORGANIZATION_BACKEND_VARIABLE], ORGANIZATION_BACKEND_VARIABLE, true) ?? "steward";
+  const repositoryDefault = backendValue(config["repository-backend"], "repository-backend", true);
+  const organizationDefault = backendValue(
+    environment[ORGANIZATION_BACKEND_VARIABLE],
+    ORGANIZATION_BACKEND_VARIABLE,
+    true
+  );
+  return (hasSelection ? backendValue(selected, "selected Task backend", false) : void 0) ?? repositoryDefault ?? organizationDefault ?? "steward";
 }
 function within(parent, child) {
   const path = (0, import_node_path3.relative)(parent, child);
@@ -30449,9 +30447,11 @@ function mappedRun(entry, index, platform) {
   };
 }
 async function agentCoreRunFor(workspace, source, environment) {
-  if (backendForTask(environment, source) === "steward") return void 0;
-  const raw = await workspaceFile(workspace, BACKEND_CONFIG_PATH, BACKEND_CONFIG_PATH);
-  if (raw === void 0) throw new BackendConfigurationError(`${BACKEND_CONFIG_PATH} must be a readable regular file`);
+  const raw = await workspaceFile(workspace, BACKEND_CONFIG_PATH, BACKEND_CONFIG_PATH, true);
+  if (raw === void 0) {
+    if (backendForTask({}, environment, source) === "steward") return void 0;
+    throw new BackendConfigurationError(`${BACKEND_CONFIG_PATH} must be a readable regular file`);
+  }
   let parsed;
   try {
     parsed = JSON.parse(raw);
@@ -30462,8 +30462,9 @@ async function agentCoreRunFor(workspace, source, environment) {
     throw new BackendConfigurationError(`${BACKEND_CONFIG_PATH} must be a JSON object`);
   }
   const config = parsed;
-  const unknown = Object.keys(config).filter((key) => !["platform-url", "runs"].includes(key));
+  const unknown = Object.keys(config).filter((key) => !["task-backends", "repository-backend", "platform-url", "runs"].includes(key));
   if (unknown.length) throw new BackendConfigurationError(`${BACKEND_CONFIG_PATH} has unknown keys: ${unknown.join(", ")}`);
+  if (backendForTask(config, environment, source) === "steward") return void 0;
   let platform;
   try {
     platform = platformOrigin(typeof config["platform-url"] === "string" ? config["platform-url"] : void 0);
