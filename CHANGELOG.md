@@ -7,6 +7,11 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- The scheduled security advisory flow now ends quietly when an open pull request already covers every affected
+  lockfile or the default branch is already fixed, while partial coverage continues to the existing fix step.
+
 ## [0.8.12] - 2026-12-15
 
 The v0.8.10 and v0.8.11 tags are incomplete publications and must not be used. v0.8.10 was tagged before its release
