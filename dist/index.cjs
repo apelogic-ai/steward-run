@@ -30336,6 +30336,9 @@ var RUN_KEYS = /* @__PURE__ */ new Set([
   "timeout-seconds",
   "budget-usd"
 ]);
+var TASK_BACKENDS_VARIABLE = "STEWARD_RUN_TASK_BACKENDS";
+var REPOSITORY_BACKEND_VARIABLE = "STEWARD_RUN_REPOSITORY_BACKEND";
+var ORGANIZATION_BACKEND_VARIABLE = "STEWARD_RUN_ORGANIZATION_BACKEND";
 var BackendConfigurationError = class extends Error {
   constructor(message) {
     super(message);
@@ -30346,6 +30349,45 @@ function taskSource(config) {
   if (config.workflow !== void 0) return { kind: "workflow", value: config.workflow };
   if (config.invocationPath !== void 0) return { kind: "invocation-path", value: config.invocationPath };
   return { kind: "package-path", value: config.packagePath };
+}
+function backendValue(value, where, optional) {
+  if (optional && (value === void 0 || typeof value === "string" && value.trim() === "")) return void 0;
+  if (value !== "agentcore" && value !== "steward") {
+    throw new BackendConfigurationError(`${where} must be "agentcore" or "steward"`);
+  }
+  return value;
+}
+function backendForTask(environment, source) {
+  const encoded = environment[TASK_BACKENDS_VARIABLE]?.trim();
+  let selected;
+  let hasSelection = false;
+  if (encoded) {
+    let parsed;
+    try {
+      parsed = JSON.parse(encoded);
+    } catch {
+      throw new BackendConfigurationError(`${TASK_BACKENDS_VARIABLE} must be valid JSON`);
+    }
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      throw new BackendConfigurationError(`${TASK_BACKENDS_VARIABLE} must be a JSON object`);
+    }
+    const taskBackends = parsed;
+    const unknown = Object.keys(taskBackends).filter((key) => !SOURCE_KEYS.includes(key));
+    if (unknown.length) {
+      throw new BackendConfigurationError(`${TASK_BACKENDS_VARIABLE} has unknown keys: ${unknown.join(", ")}`);
+    }
+    for (const [kind, values2] of Object.entries(taskBackends)) {
+      if (!values2 || typeof values2 !== "object" || Array.isArray(values2)) {
+        throw new BackendConfigurationError(`${TASK_BACKENDS_VARIABLE}.${kind} must be a JSON object`);
+      }
+    }
+    const values = taskBackends[source.kind];
+    if (values && Object.prototype.hasOwnProperty.call(values, source.value)) {
+      hasSelection = true;
+      selected = values[source.value];
+    }
+  }
+  return (hasSelection ? backendValue(selected, "selected Task backend", false) : void 0) ?? backendValue(environment[REPOSITORY_BACKEND_VARIABLE], REPOSITORY_BACKEND_VARIABLE, true) ?? backendValue(environment[ORGANIZATION_BACKEND_VARIABLE], ORGANIZATION_BACKEND_VARIABLE, true) ?? "steward";
 }
 function within(parent, child) {
   const path = (0, import_node_path3.relative)(parent, child);
@@ -30406,9 +30448,10 @@ function mappedRun(entry, index, platform) {
     }
   };
 }
-async function agentCoreRunFor(workspace, source) {
-  const raw = await workspaceFile(workspace, BACKEND_CONFIG_PATH, BACKEND_CONFIG_PATH, true);
-  if (raw === void 0) return void 0;
+async function agentCoreRunFor(workspace, source, environment) {
+  if (backendForTask(environment, source) === "steward") return void 0;
+  const raw = await workspaceFile(workspace, BACKEND_CONFIG_PATH, BACKEND_CONFIG_PATH);
+  if (raw === void 0) throw new BackendConfigurationError(`${BACKEND_CONFIG_PATH} must be a readable regular file`);
   let parsed;
   try {
     parsed = JSON.parse(raw);
@@ -30419,12 +30462,8 @@ async function agentCoreRunFor(workspace, source) {
     throw new BackendConfigurationError(`${BACKEND_CONFIG_PATH} must be a JSON object`);
   }
   const config = parsed;
-  const unknown = Object.keys(config).filter((key) => !["backend", "platform-url", "runs"].includes(key));
+  const unknown = Object.keys(config).filter((key) => !["platform-url", "runs"].includes(key));
   if (unknown.length) throw new BackendConfigurationError(`${BACKEND_CONFIG_PATH} has unknown keys: ${unknown.join(", ")}`);
-  if (config.backend === "steward") return void 0;
-  if (config.backend !== "agentcore") {
-    throw new BackendConfigurationError(`${BACKEND_CONFIG_PATH}: backend must be "agentcore" or "steward"`);
-  }
   let platform;
   try {
     platform = platformOrigin(typeof config["platform-url"] === "string" ? config["platform-url"] : void 0);
@@ -30590,7 +30629,7 @@ async function cancelRecordedAgentCoreRun(runId, config, workspace, dependencies
   let run;
   let oidc;
   try {
-    run = await agentCoreRunFor(workspace, taskSource(config));
+    run = await agentCoreRunFor(workspace, taskSource(config), dependencies.environment);
     oidc = oidcConfiguration(dependencies.environment);
   } catch {
     run = void 0;
@@ -31875,7 +31914,7 @@ async function main(args = process.argv.slice(2)) {
     }
     const config = readActionConfig(process.env);
     const idempotencyKey = explicitIdempotencyKey ?? createIdempotencyKey(process.env, config);
-    const agentCore = await agentCoreRunFor(workspace, taskSource(config));
+    const agentCore = await agentCoreRunFor(workspace, taskSource(config), process.env);
     if (agentCore) {
       await runOnAgentCore(config, workspace, agentCore, {
         environment: process.env,

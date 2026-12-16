@@ -98,6 +98,9 @@ test("the composite action exposes the versioned steward-run contract", async ()
     steps[run]?.env?.STEWARD_RUN_CANCEL_STATE_FILE,
     "${{ steps.cancel-state.outputs.file }}",
   );
+  assert.equal(steps[run]?.env?.STEWARD_RUN_TASK_BACKENDS, "${{ vars.STEWARD_RUN_TASK_BACKENDS }}");
+  assert.equal(steps[run]?.env?.STEWARD_RUN_REPOSITORY_BACKEND, "${{ vars.STEWARD_RUN_REPOSITORY_BACKEND }}");
+  assert.equal(steps[run]?.env?.STEWARD_RUN_ORGANIZATION_BACKEND, "${{ vars.STEWARD_RUN_ORGANIZATION_BACKEND }}");
 });
 
 test("the Steward Task API contract covers the complete lifecycle", async () => {

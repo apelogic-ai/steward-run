@@ -126,6 +126,9 @@ runs:
         STEWARD_RUN_RUNTIME_BINDING_TIMEOUT_MINUTES: ${{ inputs.runtime-binding-timeout-minutes }}
         STEWARD_RUN_IDEMPOTENCY_KEY: ${{ inputs.idempotency-key }}
         STEWARD_RUN_CANCEL_STATE_FILE: ${{ steps.cancel-state.outputs.file }}
+        STEWARD_RUN_TASK_BACKENDS: ${{ vars.STEWARD_RUN_TASK_BACKENDS }}
+        STEWARD_RUN_REPOSITORY_BACKEND: ${{ vars.STEWARD_RUN_REPOSITORY_BACKEND }}
+        STEWARD_RUN_ORGANIZATION_BACKEND: ${{ vars.STEWARD_RUN_ORGANIZATION_BACKEND }}
       run: exec node "$GITHUB_ACTION_PATH/dist/index.cjs"
     # A container job never forwards SIGINT or SIGTERM to the step above, so this step, which the
     # runner does not cancel, cancels the Task that step submitted if it did not finish cleanup.
@@ -150,4 +153,7 @@ runs:
         STEWARD_RUN_RUNTIME_BINDING_TIMEOUT_MINUTES: ${{ inputs.runtime-binding-timeout-minutes }}
         STEWARD_RUN_IDEMPOTENCY_KEY: ${{ inputs.idempotency-key }}
         STEWARD_RUN_CANCEL_STATE_FILE: ${{ steps.cancel-state.outputs.file }}
+        STEWARD_RUN_TASK_BACKENDS: ${{ vars.STEWARD_RUN_TASK_BACKENDS }}
+        STEWARD_RUN_REPOSITORY_BACKEND: ${{ vars.STEWARD_RUN_REPOSITORY_BACKEND }}
+        STEWARD_RUN_ORGANIZATION_BACKEND: ${{ vars.STEWARD_RUN_ORGANIZATION_BACKEND }}
       run: exec node "$GITHUB_ACTION_PATH/dist/index.cjs" --cancel-recorded-task

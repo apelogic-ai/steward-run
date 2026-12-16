@@ -204,12 +204,34 @@ error prints one notice and never changes the Task outcome.
 
 ## AgentCore backend
 
-A repository can send its steward-run Tasks to an AgentCore platform instead of Steward, with no change to its
-pipelines. It adds `.hypershell/steward-run.json`:
+A repository can send individual steward-run Tasks to an AgentCore platform instead of Steward, with no change to
+its pipelines. Backend selection comes from GitHub Actions variables, in this order:
+
+1. `STEWARD_RUN_TASK_BACKENDS`, a JSON object keyed first by Task source kind and then by the exact source value;
+2. `STEWARD_RUN_REPOSITORY_BACKEND`, the repository default;
+3. `STEWARD_RUN_ORGANIZATION_BACKEND`, the organization default;
+4. `steward` when none is set.
+
+The two default variables and every selected Task value must be `agentcore` or `steward`. For example, one repository
+can move one workflow Task while keeping another on Steward:
 
 ```json
 {
-  "backend": "agentcore",
+  "workflow": {
+    "fix-failing-check": "agentcore",
+    "propose-fix": "steward"
+  }
+}
+```
+
+Store that object as the value of `STEWARD_RUN_TASK_BACKENDS`. Changing only one entry back to `steward` rolls that
+Task back without changing another Task or the pipeline. Repository and organization defaults use their corresponding
+variables; a repository default overrides an organization default.
+
+An AgentCore-selected Task gets its declared run mapping from `.hypershell/steward-run.json`:
+
+```json
+{
   "platform-url": "https://agents.example.com",
   "runs": [
     {
@@ -232,10 +254,12 @@ pipelines. It adds `.hypershell/steward-run.json`:
   a run starts.
 - **Authentication.** The job's GitHub OIDC token, with the platform origin as its audience, so the job needs
   `permissions: id-token: write`, as it already does for Steward.
-- **Switching back.** `"backend": "steward"`, or no file at all, keeps the Steward path. That's the default.
-- **Refusals.** A file that selects AgentCore but is invalid, or maps no run for the Task's source, fails with a plain
-  reason. A refusal from the platform, such as `repository_not_enrolled` when the role's App isn't installed on the
-  repository, is reported in `error-code` and `http-status`.
+- **Switching back.** A Task selected as `steward` does not read AgentCore mapping data. With no backend variables,
+  every Task keeps the Steward path.
+- **Refusals.** Malformed backend variables, an invalid selected value, or an AgentCore selection without exactly one
+  valid mapping for that Task fails with a plain reason before a run starts. A refusal from the platform, such as
+  `repository_not_enrolled` when the role's App isn't installed on the repository, is reported in `error-code` and
+  `http-status`.
 
 ## Kubernetes packaging
 
