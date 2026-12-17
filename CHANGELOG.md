@@ -15,6 +15,13 @@ This project follows [Semantic Versioning](https://semver.org/).
   the files are written with the same safe writer as Steward's outputs. Such a Task can't also use `deliver` and needs
   an AgentCore platform that serves Actions run files. Tasks that declare only `result-output` run as before.
 
+### Security
+
+- The container vulnerability policy accepts CVE-2026-8926 in `libcurl3t64-gnutls` until 2026-12-31, or until Ubuntu
+  24.04 ships a fix, whichever comes first. It has no fixed package and is unreachable for steward-run, which writes no
+  `.netrc` and uses no URL with a user name; a test and the CI image check keep both true. The evidence is in
+  `docs/security/vulnerability-policy.md`.
+
 ### Changed
 
 - Steward and AgentCore can now be selected independently for each Task in `.hypershell/steward-run.json`. An exact
