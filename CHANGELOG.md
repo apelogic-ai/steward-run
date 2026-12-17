@@ -7,6 +7,14 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- An AgentCore-selected Task can declare outputs besides `result-output`. Its declared inputs are sent to the run as
+  files, and its declared outputs come back as the run's output files, for failed runs too. The output bundle is
+  treated as untrusted: the vendored platform client's strict reader checks all of it before anything is written, and
+  the files are written with the same safe writer as Steward's outputs. Such a Task can't also use `deliver` and needs
+  an AgentCore platform that serves Actions run files. Tasks that declare only `result-output` run as before.
+
 ### Changed
 
 - Steward and AgentCore can now be selected independently for each Task in `.hypershell/steward-run.json`. An exact

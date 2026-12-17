@@ -6,11 +6,16 @@ import { lstat, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { isAbsolute, relative, resolve } from "node:path";
 import { Readable } from "node:stream";
 
-import { parseWorkspacePaths, writeWorkspaceFile } from "./archive.js";
+import { buffer } from "node:stream/consumers";
+
+import {
+  createInputArchive, parseWorkspacePaths, writeWorkspaceDirectory, writeWorkspaceFile,
+} from "./archive.js";
 import type { WorkflowConfig } from "./config.js";
 import { StewardRunFailure, type FailureMetadata, FAILURE_METADATA_VERSION } from "./failure-metadata.js";
 import {
-  PlatformRequestError, cancelPlatformRun, oidcConfiguration, platformOrigin, runOnPlatform,
+  PlatformRequestError, cancelPlatformRun, oidcConfiguration, parseRunOutputArchive, platformOrigin, runOnPlatform,
+  type PlatformRunFiles,
 } from "./vendor/agentcore-actions-run-client.js";
 
 /** The cancel state file's record of an AgentCore run (a Steward Task is recorded as its bare UID). */
@@ -261,15 +266,12 @@ export async function runOnAgentCore(
   config: WorkflowConfig, workspace: string, run: AgentCoreRun, dependencies: AgentCoreDependencies,
 ): Promise<void> {
   try {
-    const declaredOutputs = parseWorkspacePaths(config.outputPaths);
-    const unproduced = declaredOutputs.filter((path) => path !== run.resultOutput);
-    if (unproduced.length) {
-      throw new BackendConfigurationError(`AgentCore writes only the result-output ${run.resultOutput === undefined
-        ? "(none is mapped)" : JSON.stringify(run.resultOutput)}; declared outputs it can't produce: ${unproduced.join(", ")}`);
-    }
+    // Declared outputs besides the result-output come back in the run's output bundle, with the inputs sent as files.
+    const outputRoots = parseWorkspacePaths(config.outputPaths).filter((path) => path !== run.resultOutput);
     const prompt = await workspaceFile(workspace, run.promptFile, `prompt-file ${JSON.stringify(run.promptFile)}`);
     if (!prompt?.trim()) throw new BackendConfigurationError(`prompt-file ${JSON.stringify(run.promptFile)} is empty`);
     const inputs = parseWorkspacePaths(config.inputPaths);
+    const files = outputRoots.length ? await runFiles(workspace, inputs, outputRoots, run) : undefined;
     const oidc = (() => {
       try {
         return oidcConfiguration(dependencies.environment);
@@ -285,8 +287,11 @@ export async function runOnAgentCore(
       view = await runOnPlatform(platformConfig, {
         agent: run.agent,
         role: run.role,
-        // The runtime works on the repository's own checkout; the Task's declared inputs are named, not uploaded.
-        prompt: inputs.length ? `${prompt.trimEnd()}\n\nInput paths in the repository:\n${inputs.map((path) => `- ${path}`).join("\n")}\n` : prompt,
+        // Without files the runtime works on the repository's own checkout and the declared inputs are named here;
+        // with files it says itself where the input files are and which outputs it collects.
+        prompt: files || !inputs.length ? prompt
+          : `${prompt.trimEnd()}\n\nInput paths in the repository:\n${inputs.map((path) => `- ${path}`).join("\n")}\n`,
+        ...(files === undefined ? {} : { files }),
         key: dependencies.idempotencyKey,
         ...(run.deliver === undefined ? {} : { deliver: run.deliver }),
         ...(run.timeoutSeconds === undefined ? {} : { timeoutSeconds: run.timeoutSeconds }),
@@ -335,6 +340,8 @@ export async function runOnAgentCore(
     }
     if (dependencies.cancelStateFile !== undefined) await rm(dependencies.cancelStateFile, { force: true }).catch(() => undefined);
     await dependencies.setOutput("status", view.status);
+    // Output is written for every terminal run, a failed one too: it's what the pipeline needs to see what happened.
+    if (files) await writeRunOutput(view, files.outputRoots, workspace, dependencies);
     if (view.status !== "succeeded") {
       // Fixed text only: the run's own reason can carry anything the run produced. Its details are on the run's page.
       await dependencies.writeAnnotation("error", "AgentCore run did not succeed", view.status === "cancelled"
@@ -353,6 +360,75 @@ export async function runOnAgentCore(
       throw failure({ phase: "unavailable", failureCategory: "configuration", cleanupCategory: "not-required" });
     }
     throw error;
+  }
+}
+
+function overlapping(roots: readonly string[]): boolean {
+  return roots.some((root, index) => roots.some((other, otherIndex) =>
+    index !== otherIndex && (root === other || root.startsWith(`${other}/`))));
+}
+
+/** The run's file bundle: the declared inputs packed for the platform, checked here with the platform's own reader. */
+async function runFiles(
+  workspace: string, inputs: string[], outputRoots: string[], run: AgentCoreRun,
+): Promise<PlatformRunFiles> {
+  if (run.deliver !== undefined) {
+    throw new BackendConfigurationError(`declared outputs come back as files, which can't be combined with deliver ${
+      JSON.stringify(run.deliver)}; declare only the result-output, or drop deliver`);
+  }
+  if (overlapping(inputs) || overlapping(outputRoots)) {
+    throw new BackendConfigurationError("declared input paths, and declared output paths, must not contain one another");
+  }
+  let archive: Uint8Array;
+  try {
+    archive = new Uint8Array(await buffer(await createInputArchive(workspace, inputs)));
+  } catch {
+    throw new BackendConfigurationError("declared inputs must be regular files or directories inside the workspace");
+  }
+  try {
+    parseRunOutputArchive(archive, inputs, archive.byteLength);
+  } catch {
+    throw new BackendConfigurationError(
+      "declared inputs can't be sent to AgentCore: each path segment must be at most 100 bytes and each path at most 255");
+  }
+  return { inputRoots: inputs, outputRoots, archive };
+}
+
+/**
+ * Writes the run's output bundle into the declared outputs. The bundle is untrusted (the agent can upload its own), so
+ * the platform client's strict reader checks all of it before anything is written, and each entry then goes through
+ * the same safe writer the Steward backend uses (no links followed, no directory replaced).
+ */
+async function writeRunOutput(
+  view: Awaited<ReturnType<typeof runOnPlatform>>, outputRoots: readonly string[], workspace: string,
+  dependencies: Pick<AgentCoreDependencies, "writeAnnotation">,
+): Promise<void> {
+  const refuse = async (title: string, text: string): Promise<never> => {
+    await dependencies.writeAnnotation("error", title, text);
+    throw failure({ phase: "failed", failureCategory: "input-output", cleanupCategory: "not-required" });
+  };
+  if (!view.output) {
+    if (view.status === "succeeded") {
+      await refuse("AgentCore output files missing", "The AgentCore run finished without its declared output files.");
+    }
+    return;
+  }
+  let entries: ReturnType<typeof parseRunOutputArchive>;
+  try {
+    entries = parseRunOutputArchive(view.output.archive, outputRoots, view.output.archive.byteLength);
+  } catch {
+    return refuse("AgentCore output files refused",
+      "The AgentCore run's output files were not written because they are unsafe.");
+  }
+  try {
+    for (const entry of entries) {
+      if (entry.type === "directory") await writeWorkspaceDirectory(workspace, entry.path);
+      else await writeWorkspaceFile(Readable.from([Buffer.from(entry.body ?? new Uint8Array())]), workspace, entry.path,
+        entry.mode);
+    }
+  } catch {
+    await refuse("AgentCore output files refused",
+      "The AgentCore run's output files were not written because they are unsafe.");
   }
 }
 

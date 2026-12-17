@@ -157,87 +157,87 @@ var require_b4a = __commonJS({
     function equals(a, b) {
       return toBuffer(a).equals(b);
     }
-    function fill(buffer, value, offset, end, encoding) {
-      return toBuffer(buffer).fill(value, offset, end, encoding);
+    function fill(buffer2, value, offset, end, encoding) {
+      return toBuffer(buffer2).fill(value, offset, end, encoding);
     }
     function from(value, encodingOrOffset, length) {
       return Buffer.from(value, encodingOrOffset, length);
     }
-    function includes(buffer, value, byteOffset, encoding) {
-      return toBuffer(buffer).includes(value, byteOffset, encoding);
+    function includes(buffer2, value, byteOffset, encoding) {
+      return toBuffer(buffer2).includes(value, byteOffset, encoding);
     }
-    function indexOf(buffer, value, byfeOffset, encoding) {
-      return toBuffer(buffer).indexOf(value, byfeOffset, encoding);
+    function indexOf(buffer2, value, byfeOffset, encoding) {
+      return toBuffer(buffer2).indexOf(value, byfeOffset, encoding);
     }
-    function lastIndexOf(buffer, value, byteOffset, encoding) {
-      return toBuffer(buffer).lastIndexOf(value, byteOffset, encoding);
+    function lastIndexOf(buffer2, value, byteOffset, encoding) {
+      return toBuffer(buffer2).lastIndexOf(value, byteOffset, encoding);
     }
-    function swap16(buffer) {
-      return toBuffer(buffer).swap16();
+    function swap16(buffer2) {
+      return toBuffer(buffer2).swap16();
     }
-    function swap32(buffer) {
-      return toBuffer(buffer).swap32();
+    function swap32(buffer2) {
+      return toBuffer(buffer2).swap32();
     }
-    function swap64(buffer) {
-      return toBuffer(buffer).swap64();
+    function swap64(buffer2) {
+      return toBuffer(buffer2).swap64();
     }
-    function toBuffer(buffer) {
-      if (Buffer.isBuffer(buffer)) return buffer;
-      return Buffer.from(buffer.buffer, buffer.byteOffset, buffer.byteLength);
+    function toBuffer(buffer2) {
+      if (Buffer.isBuffer(buffer2)) return buffer2;
+      return Buffer.from(buffer2.buffer, buffer2.byteOffset, buffer2.byteLength);
     }
-    function toString(buffer, encoding, start, end) {
-      return toBuffer(buffer).toString(encoding, start, end);
+    function toString(buffer2, encoding, start, end) {
+      return toBuffer(buffer2).toString(encoding, start, end);
     }
-    function write(buffer, string, offset, length, encoding) {
-      return toBuffer(buffer).write(string, offset, length, encoding);
+    function write(buffer2, string, offset, length, encoding) {
+      return toBuffer(buffer2).write(string, offset, length, encoding);
     }
-    function readDoubleBE(buffer, offset) {
-      return toBuffer(buffer).readDoubleBE(offset);
+    function readDoubleBE(buffer2, offset) {
+      return toBuffer(buffer2).readDoubleBE(offset);
     }
-    function readDoubleLE(buffer, offset) {
-      return toBuffer(buffer).readDoubleLE(offset);
+    function readDoubleLE(buffer2, offset) {
+      return toBuffer(buffer2).readDoubleLE(offset);
     }
-    function readFloatBE(buffer, offset) {
-      return toBuffer(buffer).readFloatBE(offset);
+    function readFloatBE(buffer2, offset) {
+      return toBuffer(buffer2).readFloatBE(offset);
     }
-    function readFloatLE(buffer, offset) {
-      return toBuffer(buffer).readFloatLE(offset);
+    function readFloatLE(buffer2, offset) {
+      return toBuffer(buffer2).readFloatLE(offset);
     }
-    function readInt32BE(buffer, offset) {
-      return toBuffer(buffer).readInt32BE(offset);
+    function readInt32BE(buffer2, offset) {
+      return toBuffer(buffer2).readInt32BE(offset);
     }
-    function readInt32LE(buffer, offset) {
-      return toBuffer(buffer).readInt32LE(offset);
+    function readInt32LE(buffer2, offset) {
+      return toBuffer(buffer2).readInt32LE(offset);
     }
-    function readUInt32BE(buffer, offset) {
-      return toBuffer(buffer).readUInt32BE(offset);
+    function readUInt32BE(buffer2, offset) {
+      return toBuffer(buffer2).readUInt32BE(offset);
     }
-    function readUInt32LE(buffer, offset) {
-      return toBuffer(buffer).readUInt32LE(offset);
+    function readUInt32LE(buffer2, offset) {
+      return toBuffer(buffer2).readUInt32LE(offset);
     }
-    function writeDoubleBE(buffer, value, offset) {
-      return toBuffer(buffer).writeDoubleBE(value, offset);
+    function writeDoubleBE(buffer2, value, offset) {
+      return toBuffer(buffer2).writeDoubleBE(value, offset);
     }
-    function writeDoubleLE(buffer, value, offset) {
-      return toBuffer(buffer).writeDoubleLE(value, offset);
+    function writeDoubleLE(buffer2, value, offset) {
+      return toBuffer(buffer2).writeDoubleLE(value, offset);
     }
-    function writeFloatBE(buffer, value, offset) {
-      return toBuffer(buffer).writeFloatBE(value, offset);
+    function writeFloatBE(buffer2, value, offset) {
+      return toBuffer(buffer2).writeFloatBE(value, offset);
     }
-    function writeFloatLE(buffer, value, offset) {
-      return toBuffer(buffer).writeFloatLE(value, offset);
+    function writeFloatLE(buffer2, value, offset) {
+      return toBuffer(buffer2).writeFloatLE(value, offset);
     }
-    function writeInt32BE(buffer, value, offset) {
-      return toBuffer(buffer).writeInt32BE(value, offset);
+    function writeInt32BE(buffer2, value, offset) {
+      return toBuffer(buffer2).writeInt32BE(value, offset);
     }
-    function writeInt32LE(buffer, value, offset) {
-      return toBuffer(buffer).writeInt32LE(value, offset);
+    function writeInt32LE(buffer2, value, offset) {
+      return toBuffer(buffer2).writeInt32LE(value, offset);
     }
-    function writeUInt32BE(buffer, value, offset) {
-      return toBuffer(buffer).writeUInt32BE(value, offset);
+    function writeUInt32BE(buffer2, value, offset) {
+      return toBuffer(buffer2).writeUInt32BE(value, offset);
     }
-    function writeUInt32LE(buffer, value, offset) {
-      return toBuffer(buffer).writeUInt32LE(value, offset);
+    function writeUInt32LE(buffer2, value, offset) {
+      return toBuffer(buffer2).writeUInt32LE(value, offset);
     }
     module2.exports = {
       isBuffer,
@@ -695,14 +695,14 @@ var require_streamx = __commonJS({
         this.stream._duplexState = (this.stream._duplexState | WRITE_FINISHING) & WRITE_NON_PRIMARY;
       }
       autoBatch(data, cb) {
-        const buffer = [];
+        const buffer2 = [];
         const stream = this.stream;
-        buffer.push(data);
+        buffer2.push(data);
         while ((stream._duplexState & WRITE_STATUS) === WRITE_QUEUED_AND_ACTIVE) {
-          buffer.push(stream._writableState.shift());
+          buffer2.push(stream._writableState.shift());
         }
         if ((stream._duplexState & OPEN_STATUS) !== 0) return cb(null);
-        stream._writev(buffer, cb);
+        stream._writev(buffer2, cb);
       }
       update() {
         const stream = this.stream;
@@ -1860,9 +1860,9 @@ var require_extract = __commonJS({
         this.queue = new FIFO();
         this._offset = 0;
       }
-      push(buffer) {
-        this.buffered += buffer.byteLength;
-        this.queue.push(buffer);
+      push(buffer2) {
+        this.buffered += buffer2.byteLength;
+        this.queue.push(buffer2);
       }
       shiftFirst(size) {
         return this._buffered === 0 ? null : this._next(size);
@@ -2304,11 +2304,11 @@ var require_pack = __commonJS({
         this._pending = [];
         this._stream = null;
       }
-      entry(header, buffer, callback) {
+      entry(header, buffer2, callback) {
         if (this._finalized || this.destroying) throw new Error("already finalized or destroyed");
-        if (typeof buffer === "function") {
-          callback = buffer;
-          buffer = null;
+        if (typeof buffer2 === "function") {
+          callback = buffer2;
+          buffer2 = null;
         }
         if (!callback) callback = noop;
         if (!header.size || header.type === "symlink") header.size = 0;
@@ -2317,11 +2317,11 @@ var require_pack = __commonJS({
         if (!header.uid) header.uid = 0;
         if (!header.gid) header.gid = 0;
         if (!header.mtime) header.mtime = /* @__PURE__ */ new Date();
-        if (typeof buffer === "string") buffer = b4a.from(buffer);
+        if (typeof buffer2 === "string") buffer2 = b4a.from(buffer2);
         const sink = new Sink(this, header, callback);
-        if (b4a.isBuffer(buffer)) {
-          header.size = buffer.byteLength;
-          sink.write(buffer);
+        if (b4a.isBuffer(buffer2)) {
+          header.size = buffer2.byteLength;
+          sink.write(buffer2);
           sink.end();
           return sink;
         }
@@ -3269,11 +3269,11 @@ var require_constants2 = __commonJS({
     var wellknownHeaderNameBuffers = {};
     Object.setPrototypeOf(wellknownHeaderNameBuffers, null);
     function getHeaderNameAsBuffer(header) {
-      let buffer = wellknownHeaderNameBuffers[header];
-      if (buffer === void 0) {
-        buffer = Buffer.from(header);
+      let buffer2 = wellknownHeaderNameBuffers[header];
+      if (buffer2 === void 0) {
+        buffer2 = Buffer.from(header);
       }
-      return buffer;
+      return buffer2;
     }
     for (let i = 0; i < wellknownHeaderNames.length; ++i) {
       const key = wellknownHeaderNames[i];
@@ -3704,8 +3704,8 @@ var require_util = __commonJS({
       }
       return headers.map((x) => Buffer.from(x));
     }
-    function isBuffer(buffer) {
-      return buffer instanceof Uint8Array || Buffer.isBuffer(buffer);
+    function isBuffer(buffer2) {
+      return buffer2 instanceof Uint8Array || Buffer.isBuffer(buffer2);
     }
     function assertRequestHandler(handler, method, upgrade) {
       if (!handler || typeof handler !== "object") {
@@ -5115,7 +5115,7 @@ var require_unwrap_handler = __commonJS({
 var require_dispatcher_base = __commonJS({
   "node_modules/undici/lib/dispatcher/dispatcher-base.js"(exports2, module2) {
     "use strict";
-    var buffer = require("node:buffer");
+    var buffer2 = require("node:buffer");
     var Dispatcher = require_dispatcher();
     var UnwrapHandler = require_unwrap_handler();
     var {
@@ -5160,7 +5160,7 @@ var require_dispatcher_base = __commonJS({
        */
       get eventSourceOptions() {
         return {
-          maxEventSize: this[kEventSourceOptions].maxEventSize ?? buffer.kStringMaxLength
+          maxEventSize: this[kEventSourceOptions].maxEventSize ?? buffer2.kStringMaxLength
         };
       }
       /** @returns {boolean} */
@@ -6338,14 +6338,14 @@ var require_encoding = __commonJS({
   "node_modules/undici/lib/encoding/index.js"(exports2, module2) {
     "use strict";
     var textDecoder = new TextDecoder();
-    function utf8DecodeBytes(buffer) {
-      if (buffer.length === 0) {
+    function utf8DecodeBytes(buffer2) {
+      if (buffer2.length === 0) {
         return "";
       }
-      if (buffer[0] === 239 && buffer[1] === 187 && buffer[2] === 191) {
-        buffer = buffer.subarray(3);
+      if (buffer2[0] === 239 && buffer2[1] === 187 && buffer2[2] === 191) {
+        buffer2 = buffer2.subarray(3);
       }
-      const output = textDecoder.decode(buffer);
+      const output = textDecoder.decode(buffer2);
       return output;
     }
     module2.exports = {
@@ -6400,8 +6400,8 @@ var require_infra = __commonJS({
       if (/[^+/0-9A-Za-z]/.test(data.length === dataLength ? data : data.substring(0, dataLength))) {
         return "failure";
       }
-      const buffer = Buffer.from(data, "base64");
-      return new Uint8Array(buffer.buffer, buffer.byteOffset, buffer.byteLength);
+      const buffer2 = Buffer.from(data, "base64");
+      return new Uint8Array(buffer2.buffer, buffer2.byteOffset, buffer2.byteLength);
     }
     function isASCIIWhitespace(char) {
       return char === 9 || // \t
@@ -8668,12 +8668,12 @@ var require_formdata_parser = __commonJS({
       }
       return lead === 0 && trail === buf.length - 1 ? buf : buf.subarray(lead, trail + 1);
     }
-    function bufferStartsWith(buffer, start, position) {
-      if (buffer.length < start.length) {
+    function bufferStartsWith(buffer2, start, position) {
+      if (buffer2.length < start.length) {
         return false;
       }
       for (let i = 0; i < start.length; i++) {
-        if (start[i] !== buffer[position.position + i]) {
+        if (start[i] !== buffer2[position.position + i]) {
           return false;
         }
       }
@@ -10104,14 +10104,14 @@ upgrade: ${upgrade}\r
         if (contentLength != null && contentLength !== body.size) {
           throw new RequestContentLengthMismatchError();
         }
-        const buffer = Buffer.from(await body.arrayBuffer());
+        const buffer2 = Buffer.from(await body.arrayBuffer());
         socket.cork();
         socket.write(`${header}content-length: ${contentLength}\r
 \r
 `, "latin1");
-        socket.write(buffer);
+        socket.write(buffer2);
         socket.uncork();
-        request.onBodySent(buffer);
+        request.onBodySent(buffer2);
         request.onRequestSent();
         if (!expectsPayload && request.reset !== false) {
           socket[kReset] = true;
@@ -10995,12 +10995,12 @@ var require_client_h2 = __commonJS({
         if (contentLength != null && contentLength !== body.size) {
           throw new RequestContentLengthMismatchError();
         }
-        const buffer = Buffer.from(await body.arrayBuffer());
+        const buffer2 = Buffer.from(await body.arrayBuffer());
         h2stream.cork();
-        h2stream.write(buffer);
+        h2stream.write(buffer2);
         h2stream.uncork();
         h2stream.end();
-        request.onBodySent(buffer);
+        request.onBodySent(buffer2);
         request.onRequestSent();
         if (!expectsPayload) {
           socket[kReset] = true;
@@ -12374,7 +12374,7 @@ var require_socks5_utils = __commonJS({
       };
     }
     function parseIPv6(address) {
-      const buffer = Buffer2.alloc(16);
+      const buffer2 = Buffer2.alloc(16);
       let normalizedAddress = address;
       if (address.includes(".")) {
         const lastColonIndex = address.lastIndexOf(":");
@@ -12394,21 +12394,21 @@ var require_socks5_utils = __commonJS({
         const afterParts = after === "" ? [] : after.split(":");
         let bufferIndex = 0;
         for (const part of beforeParts) {
-          buffer.writeUInt16BE(parseInt(part, 16), bufferIndex);
+          buffer2.writeUInt16BE(parseInt(part, 16), bufferIndex);
           bufferIndex += 2;
         }
         bufferIndex = 16 - afterParts.length * 2;
         for (const part of afterParts) {
-          buffer.writeUInt16BE(parseInt(part, 16), bufferIndex);
+          buffer2.writeUInt16BE(parseInt(part, 16), bufferIndex);
           bufferIndex += 2;
         }
       } else {
         const parts = normalizedAddress.split(":");
         for (let i = 0; i < parts.length; i++) {
-          buffer.writeUInt16BE(parseInt(parts[i], 16), i * 2);
+          buffer2.writeUInt16BE(parseInt(parts[i], 16), i * 2);
         }
       }
-      return buffer;
+      return buffer2;
     }
     function buildAddressBuffer(type, addressBuffer, port) {
       const portBuffer = Buffer2.allocUnsafe(2);
@@ -12419,42 +12419,42 @@ var require_socks5_utils = __commonJS({
         portBuffer
       ]);
     }
-    function parseResponseAddress(buffer, offset = 0) {
-      if (buffer.length < offset + 1) {
+    function parseResponseAddress(buffer2, offset = 0) {
+      if (buffer2.length < offset + 1) {
         throw new InvalidArgumentError("Buffer too small to contain address type");
       }
-      const addressType = buffer[offset];
+      const addressType = buffer2[offset];
       let address;
       let currentOffset = offset + 1;
       switch (addressType) {
         case 1: {
-          if (buffer.length < currentOffset + 6) {
+          if (buffer2.length < currentOffset + 6) {
             throw new InvalidArgumentError("Buffer too small for IPv4 address");
           }
-          address = Array.from(buffer.subarray(currentOffset, currentOffset + 4)).join(".");
+          address = Array.from(buffer2.subarray(currentOffset, currentOffset + 4)).join(".");
           currentOffset += 4;
           break;
         }
         case 3: {
-          if (buffer.length < currentOffset + 1) {
+          if (buffer2.length < currentOffset + 1) {
             throw new InvalidArgumentError("Buffer too small for domain length");
           }
-          const domainLength = buffer[currentOffset];
+          const domainLength = buffer2[currentOffset];
           currentOffset += 1;
-          if (buffer.length < currentOffset + domainLength + 2) {
+          if (buffer2.length < currentOffset + domainLength + 2) {
             throw new InvalidArgumentError("Buffer too small for domain address");
           }
-          address = buffer.subarray(currentOffset, currentOffset + domainLength).toString("utf8");
+          address = buffer2.subarray(currentOffset, currentOffset + domainLength).toString("utf8");
           currentOffset += domainLength;
           break;
         }
         case 4: {
-          if (buffer.length < currentOffset + 18) {
+          if (buffer2.length < currentOffset + 18) {
             throw new InvalidArgumentError("Buffer too small for IPv6 address");
           }
           const parts = [];
           for (let i = 0; i < 8; i++) {
-            const value = buffer.readUInt16BE(currentOffset + i * 2);
+            const value = buffer2.readUInt16BE(currentOffset + i * 2);
             parts.push(value.toString(16));
           }
           address = parts.join(":");
@@ -12464,10 +12464,10 @@ var require_socks5_utils = __commonJS({
         default:
           throw new InvalidArgumentError(`Invalid address type: ${addressType}`);
       }
-      if (buffer.length < currentOffset + 2) {
+      if (buffer2.length < currentOffset + 2) {
         throw new InvalidArgumentError("Buffer too small for port");
       }
-      const port = buffer.readUInt16BE(currentOffset);
+      const port = buffer2.readUInt16BE(currentOffset);
       currentOffset += 2;
       return {
         address,
@@ -14231,13 +14231,13 @@ var require_readable = __commonJS({
       if (chunks.length === 0 || length === 0) {
         return "";
       }
-      const buffer = chunks.length === 1 ? chunks[0] : Buffer.concat(chunks, length);
-      const bufferLength = buffer.length;
-      const start = bufferLength > 2 && buffer[0] === 239 && buffer[1] === 187 && buffer[2] === 191 ? 3 : 0;
+      const buffer2 = chunks.length === 1 ? chunks[0] : Buffer.concat(chunks, length);
+      const bufferLength = buffer2.length;
+      const start = bufferLength > 2 && buffer2[0] === 239 && buffer2[1] === 187 && buffer2[2] === 191 ? 3 : 0;
       if (!encoding || encoding === "utf8" || encoding === "utf-8") {
-        return buffer.utf8Slice(start, bufferLength);
+        return buffer2.utf8Slice(start, bufferLength);
       } else {
-        return buffer.subarray(start, bufferLength).toString(encoding);
+        return buffer2.subarray(start, bufferLength).toString(encoding);
       }
     }
     function chunksConcat(chunks, length) {
@@ -14247,14 +14247,14 @@ var require_readable = __commonJS({
       if (chunks.length === 1) {
         return new Uint8Array(chunks[0]);
       }
-      const buffer = new Uint8Array(Buffer.allocUnsafeSlow(length).buffer);
+      const buffer2 = new Uint8Array(Buffer.allocUnsafeSlow(length).buffer);
       let offset = 0;
       for (let i = 0; i < chunks.length; ++i) {
         const chunk = chunks[i];
-        buffer.set(chunk, offset);
+        buffer2.set(chunk, offset);
         offset += chunk.length;
       }
-      return buffer;
+      return buffer2;
     }
     function consumeEnd(consume2, encoding) {
       const { type, body, resolve: resolve3, stream, length } = consume2;
@@ -16256,8 +16256,8 @@ var require_snapshot_utils = __commonJS({
         match: new Set(matchHeaders.map((header) => caseSensitive ? header : header.toLowerCase()))
       };
     }
-    var crypto = runtimeFeatures.has("crypto") ? require("node:crypto") : null;
-    var hashId = crypto?.hash ? (value) => crypto.hash("sha256", value, "base64url") : (value) => Buffer.from(value).toString("base64url");
+    var crypto2 = runtimeFeatures.has("crypto") ? require("node:crypto") : null;
+    var hashId = crypto2?.hash ? (value) => crypto2.hash("sha256", value, "base64url") : (value) => Buffer.from(value).toString("base64url");
     function isUndiciHeaders(headers) {
       return Array.isArray(headers) && (headers.length & 1) === 0;
     }
@@ -23125,10 +23125,10 @@ var require_subresource_integrity = __commonJS({
     var { runtimeFeatures } = require_runtime_features();
     var { asciiLowercase } = require_infra();
     var validSRIHashAlgorithmTokenSet = /* @__PURE__ */ new Map([["sha256", 0], ["sha384", 1], ["sha512", 2]]);
-    var crypto;
+    var crypto2;
     if (runtimeFeatures.has("crypto")) {
-      crypto = require("node:crypto");
-      const cryptoHashes = crypto.getHashes();
+      crypto2 = require("node:crypto");
+      const cryptoHashes = crypto2.getHashes();
       if (cryptoHashes.length === 0) {
         validSRIHashAlgorithmTokenSet.clear();
       }
@@ -23216,7 +23216,7 @@ var require_subresource_integrity = __commonJS({
       return result;
     }
     var applyAlgorithmToBytes = (algorithm, bytes) => {
-      return crypto.hash(algorithm, bytes, "base64");
+      return crypto2.hash(algorithm, bytes, "base64");
     };
     function caseSensitiveMatch(actualValue, expectedValue) {
       let actualValueLength = actualValue.length;
@@ -24177,9 +24177,9 @@ var require_fetch = __commonJS({
             fetchParams.controller.terminate(bytes);
             return;
           }
-          const buffer = new Uint8Array(bytes);
-          if (buffer.byteLength) {
-            fetchParams.controller.controller.enqueue(buffer);
+          const buffer2 = new Uint8Array(bytes);
+          if (buffer2.byteLength) {
+            fetchParams.controller.controller.enqueue(buffer2);
           }
           if (isErrored(stream)) {
             fetchParams.controller.terminate();
@@ -25936,11 +25936,11 @@ var require_util5 = __commonJS({
     function websocketMessageReceived(handler, type, data) {
       handler.onMessage(type, data);
     }
-    function toArrayBuffer(buffer) {
-      if (buffer.byteLength === buffer.buffer.byteLength) {
-        return buffer.buffer;
+    function toArrayBuffer(buffer2) {
+      if (buffer2.byteLength === buffer2.buffer.byteLength) {
+        return buffer2.buffer;
       }
-      return new Uint8Array(buffer).buffer;
+      return new Uint8Array(buffer2).buffer;
     }
     function isValidSubprotocol(protocol) {
       if (protocol.length === 0) {
@@ -26056,9 +26056,9 @@ var require_util5 = __commonJS({
         const fatalDecoder = new TextDecoder("utf-8", { fatal: true });
         return fatalDecoder.decode.bind(fatalDecoder);
       }
-      return function(buffer) {
-        if (isUtf8(buffer)) {
-          return buffer.toString("utf-8");
+      return function(buffer2) {
+        if (isUtf8(buffer2)) {
+          return buffer2.toString("utf-8");
         }
         throw new TypeError("Invalid utf-8 received.");
       };
@@ -26093,20 +26093,20 @@ var require_frame = __commonJS({
     var { runtimeFeatures } = require_runtime_features();
     var { maxUnsigned16Bit, opcodes } = require_constants6();
     var BUFFER_SIZE = 8 * 1024;
-    var buffer = null;
+    var buffer2 = null;
     var bufIdx = BUFFER_SIZE;
-    var randomFillSync = runtimeFeatures.has("crypto") ? require("node:crypto").randomFillSync : function randomFillSync2(buffer2, _offset, _size) {
-      for (let i = 0; i < buffer2.length; ++i) {
-        buffer2[i] = Math.random() * 255 | 0;
+    var randomFillSync = runtimeFeatures.has("crypto") ? require("node:crypto").randomFillSync : function randomFillSync2(buffer3, _offset, _size) {
+      for (let i = 0; i < buffer3.length; ++i) {
+        buffer3[i] = Math.random() * 255 | 0;
       }
-      return buffer2;
+      return buffer3;
     };
     function generateMask() {
       if (bufIdx === BUFFER_SIZE) {
         bufIdx = 0;
-        randomFillSync(buffer ??= Buffer.allocUnsafeSlow(BUFFER_SIZE), 0, BUFFER_SIZE);
+        randomFillSync(buffer2 ??= Buffer.allocUnsafeSlow(BUFFER_SIZE), 0, BUFFER_SIZE);
       }
-      return [buffer[bufIdx++], buffer[bufIdx++], buffer[bufIdx++], buffer[bufIdx++]];
+      return [buffer2[bufIdx++], buffer2[bufIdx++], buffer2[bufIdx++], buffer2[bufIdx++]];
     }
     var WebsocketFrameSend = class {
       /**
@@ -26128,35 +26128,35 @@ var require_frame = __commonJS({
           offset += 2;
           payloadLength = 126;
         }
-        const buffer2 = Buffer.allocUnsafe(bodyLength + offset);
-        buffer2[0] = buffer2[1] = 0;
-        buffer2[0] |= 128;
-        buffer2[0] = (buffer2[0] & 240) + opcode;
-        buffer2[offset - 4] = maskKey[0];
-        buffer2[offset - 3] = maskKey[1];
-        buffer2[offset - 2] = maskKey[2];
-        buffer2[offset - 1] = maskKey[3];
-        buffer2[1] = payloadLength;
+        const buffer3 = Buffer.allocUnsafe(bodyLength + offset);
+        buffer3[0] = buffer3[1] = 0;
+        buffer3[0] |= 128;
+        buffer3[0] = (buffer3[0] & 240) + opcode;
+        buffer3[offset - 4] = maskKey[0];
+        buffer3[offset - 3] = maskKey[1];
+        buffer3[offset - 2] = maskKey[2];
+        buffer3[offset - 1] = maskKey[3];
+        buffer3[1] = payloadLength;
         if (payloadLength === 126) {
-          buffer2.writeUInt16BE(bodyLength, 2);
+          buffer3.writeUInt16BE(bodyLength, 2);
         } else if (payloadLength === 127) {
-          buffer2[2] = buffer2[3] = 0;
-          buffer2.writeUIntBE(bodyLength, 4, 6);
+          buffer3[2] = buffer3[3] = 0;
+          buffer3.writeUIntBE(bodyLength, 4, 6);
         }
-        buffer2[1] |= 128;
+        buffer3[1] |= 128;
         for (let i = 0; i < bodyLength; ++i) {
-          buffer2[offset + i] = frameData[i] ^ maskKey[i & 3];
+          buffer3[offset + i] = frameData[i] ^ maskKey[i & 3];
         }
-        return buffer2;
+        return buffer3;
       }
       /**
        * @param {Uint8Array} buffer
        */
-      static createFastTextFrame(buffer2) {
+      static createFastTextFrame(buffer3) {
         const maskKey = generateMask();
-        const bodyLength = buffer2.length;
+        const bodyLength = buffer3.length;
         for (let i = 0; i < bodyLength; ++i) {
-          buffer2[i] ^= maskKey[i & 3];
+          buffer3[i] ^= maskKey[i & 3];
         }
         let payloadLength = bodyLength;
         let offset = 6;
@@ -26180,7 +26180,7 @@ var require_frame = __commonJS({
           head[2] = head[3] = 0;
           head.writeUIntBE(bodyLength, 4, 6);
         }
-        return [head, buffer2];
+        return [head, buffer3];
       }
     };
     module2.exports = {
@@ -26204,7 +26204,7 @@ var require_connection = __commonJS({
     var { WebsocketFrameSend } = require_frame();
     var assert = require("node:assert");
     var { runtimeFeatures } = require_runtime_features();
-    var crypto = runtimeFeatures.has("crypto") ? require("node:crypto") : null;
+    var crypto2 = runtimeFeatures.has("crypto") ? require("node:crypto") : null;
     var warningEmitted = false;
     function establishWebSocketConnection(url, protocols, client, handler, options) {
       const requestURL = url;
@@ -26224,7 +26224,7 @@ var require_connection = __commonJS({
         const headersList = getHeadersList(new Headers(options.headers));
         request.headersList = headersList;
       }
-      const keyValue = crypto.randomBytes(16).toString("base64");
+      const keyValue = crypto2.randomBytes(16).toString("base64");
       request.headersList.append("sec-websocket-key", keyValue, true);
       request.headersList.append("sec-websocket-version", "13", true);
       for (const protocol of protocols) {
@@ -26264,7 +26264,7 @@ var require_connection = __commonJS({
             return;
           }
           const secWSAccept = response.headersList.get("Sec-WebSocket-Accept");
-          const digest = crypto.hash("sha1", keyValue + uid, "base64");
+          const digest = crypto2.hash("sha1", keyValue + uid, "base64");
           if (secWSAccept !== digest) {
             failHandshake(handler, response, 1002, "Incorrect hash received in Sec-WebSocket-Accept header.");
             return;
@@ -26514,15 +26514,15 @@ var require_receiver = __commonJS({
             if (this.#byteOffset < 2) {
               return callback();
             }
-            const buffer = this.consume(2);
-            const fin = (buffer[0] & 128) !== 0;
-            const opcode = buffer[0] & 15;
-            const masked = (buffer[1] & 128) === 128;
+            const buffer2 = this.consume(2);
+            const fin = (buffer2[0] & 128) !== 0;
+            const opcode = buffer2[0] & 15;
+            const masked = (buffer2[1] & 128) === 128;
             const fragmented = !fin && opcode !== opcodes.CONTINUATION;
-            const payloadLength = buffer[1] & 127;
-            const rsv1 = buffer[0] & 64;
-            const rsv2 = buffer[0] & 32;
-            const rsv3 = buffer[0] & 16;
+            const payloadLength = buffer2[1] & 127;
+            const rsv1 = buffer2[0] & 64;
+            const rsv2 = buffer2[0] & 32;
+            const rsv3 = buffer2[0] & 16;
             if (!isValidOpcode(opcode)) {
               failWebsocketConnection(this.#handler, 1002, "Invalid opcode received");
               return callback();
@@ -26582,8 +26582,8 @@ var require_receiver = __commonJS({
             if (this.#byteOffset < 2) {
               return callback();
             }
-            const buffer = this.consume(2);
-            this.#info.payloadLength = buffer.readUInt16BE(0);
+            const buffer2 = this.consume(2);
+            this.#info.payloadLength = buffer2.readUInt16BE(0);
             this.#state = parserStates.READ_DATA;
             if (!this.#validatePayloadLength()) {
               return;
@@ -26592,9 +26592,9 @@ var require_receiver = __commonJS({
             if (this.#byteOffset < 8) {
               return callback();
             }
-            const buffer = this.consume(8);
-            const upper = buffer.readUInt32BE(0);
-            const lower = buffer.readUInt32BE(4);
+            const buffer2 = this.consume(8);
+            const upper = buffer2.readUInt32BE(0);
+            const lower = buffer2.readUInt32BE(4);
             if (upper !== 0 || lower > 2 ** 31 - 1) {
               failWebsocketConnection(this.#handler, 1009, "Received payload length > 2^31 bytes.");
               return;
@@ -26687,23 +26687,23 @@ var require_receiver = __commonJS({
           return this.#buffers.shift();
         } else {
           let offset = 0;
-          const buffer = Buffer.allocUnsafeSlow(n);
+          const buffer2 = Buffer.allocUnsafeSlow(n);
           while (offset !== n) {
             const next = this.#buffers[0];
             const length = next.length;
             if (length + offset === n) {
-              buffer.set(this.#buffers.shift(), offset);
+              buffer2.set(this.#buffers.shift(), offset);
               break;
             } else if (length + offset > n) {
-              buffer.set(next.subarray(0, n - offset), offset);
+              buffer2.set(next.subarray(0, n - offset), offset);
               this.#buffers[0] = next.subarray(n - offset);
               break;
             } else {
-              buffer.set(this.#buffers.shift(), offset);
+              buffer2.set(this.#buffers.shift(), offset);
               offset += length;
             }
           }
-          return buffer;
+          return buffer2;
         }
       }
       writeFragments(fragment) {
@@ -26724,9 +26724,9 @@ var require_receiver = __commonJS({
         let offset = 0;
         const output = Buffer.allocUnsafeSlow(this.#fragmentsBytes);
         for (let i = 0; i < fragments.length; ++i) {
-          const buffer = fragments[i];
-          output.set(buffer, offset);
-          offset += buffer.length;
+          const buffer2 = fragments[i];
+          output.set(buffer2, offset);
+          offset += buffer2.length;
         }
         this.#fragments = [];
         this.#fragmentsBytes = 0;
@@ -27053,10 +27053,10 @@ var require_websocket = __commonJS({
           return;
         }
         if (typeof data === "string") {
-          const buffer = Buffer.from(data);
-          this.#bufferedAmount += buffer.byteLength;
-          this.#sendQueue.add(buffer, () => {
-            this.#bufferedAmount -= buffer.byteLength;
+          const buffer2 = Buffer.from(data);
+          this.#bufferedAmount += buffer2.byteLength;
+          this.#sendQueue.add(buffer2, () => {
+            this.#bufferedAmount -= buffer2.byteLength;
           }, sendHints.text);
         } else if (isArrayBuffer(data)) {
           this.#bufferedAmount += data.byteLength;
@@ -27280,17 +27280,17 @@ var require_websocket = __commonJS({
        * @param {WebSocket} ws
        * @param {Buffer|undefined} buffer
        */
-      static ping(ws, buffer) {
-        if (Buffer.isBuffer(buffer)) {
-          if (buffer.length > 125) {
+      static ping(ws, buffer2) {
+        if (Buffer.isBuffer(buffer2)) {
+          if (buffer2.length > 125) {
             throw new TypeError("A PING frame cannot have a body larger than 125 bytes.");
           }
-        } else if (buffer !== void 0) {
+        } else if (buffer2 !== void 0) {
           throw new TypeError("Expected buffer payload");
         }
         const readyState = ws.#handler.readyState;
         if (isEstablished(readyState) && !isClosing(readyState) && !isClosed(readyState)) {
-          const frame = new WebsocketFrameSend(buffer);
+          const frame = new WebsocketFrameSend(buffer2);
           ws.#handler.socket.write(frame.createFrame(opcodes.PING));
         }
       }
@@ -27796,7 +27796,7 @@ var require_util6 = __commonJS({
 var require_eventsource_stream = __commonJS({
   "node_modules/undici/lib/web/eventsource/eventsource-stream.js"(exports2, module2) {
     "use strict";
-    var buffer = require("node:buffer");
+    var buffer2 = require("node:buffer");
     var { Transform } = require("node:stream");
     var { isASCIINumber, isValidLastEventId } = require_util6();
     var BOM = [239, 187, 191];
@@ -27804,7 +27804,7 @@ var require_eventsource_stream = __commonJS({
     var CR = 13;
     var COLON = 58;
     var SPACE = 32;
-    var defaultMaxEventSize = buffer.kStringMaxLength;
+    var defaultMaxEventSize = buffer2.kStringMaxLength;
     var DATA = Buffer.from("data");
     var EVENT = Buffer.from("event");
     var ID = Buffer.from("id");
@@ -27812,20 +27812,20 @@ var require_eventsource_stream = __commonJS({
     var minParserItems = 1024;
     var maxParserItems = 131072;
     var bytesPerParserItem = 128;
-    function isASCIINumberBytes(buffer2, start) {
-      if (start >= buffer2.length) {
+    function isASCIINumberBytes(buffer3, start) {
+      if (start >= buffer3.length) {
         return false;
       }
-      for (let i = start; i < buffer2.length; i++) {
-        if (buffer2[i] < 48 || buffer2[i] > 57) {
+      for (let i = start; i < buffer3.length; i++) {
+        if (buffer3[i] < 48 || buffer3[i] > 57) {
           return false;
         }
       }
       return true;
     }
-    function isValidLastEventIdBytes(buffer2, start) {
-      for (let i = start; i < buffer2.length; i++) {
-        if (buffer2[i] === 0) {
+    function isValidLastEventIdBytes(buffer3, start) {
+      for (let i = start; i < buffer3.length; i++) {
+        if (buffer3[i] === 0) {
           return false;
         }
       }
@@ -29790,6 +29790,7 @@ var StewardRunFailure = class extends Error {
 var import_promises5 = require("node:fs/promises");
 var import_node_path3 = require("node:path");
 var import_node_stream = require("node:stream");
+var import_consumers = require("node:stream/consumers");
 
 // src/archive.ts
 var import_node_fs = require("node:fs");
@@ -29994,8 +29995,11 @@ async function writeOutputFile(stream, workspace, relative3, mode) {
     throw error;
   }
 }
-async function writeWorkspaceFile(stream, workspace, relativePath) {
-  await writeOutputFile(stream, workspace, relativePath, void 0);
+async function writeWorkspaceFile(stream, workspace, relativePath, mode) {
+  await writeOutputFile(stream, workspace, relativePath, mode);
+}
+async function writeWorkspaceDirectory(workspace, relativePath) {
+  await ensureSafeDirectories(workspace, relativePath);
 }
 async function readTranscriptFile(stream, path) {
   const chunks = [];
@@ -30112,6 +30116,10 @@ var POLL_INTERVAL_MS = 2e3;
 var INVOCATION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-8[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 var ACTIVE_STATUSES = /* @__PURE__ */ new Set(["queued", "running", "awaiting_input"]);
 var TERMINAL_STATUSES = /* @__PURE__ */ new Set(["succeeded", "failed", "cancelled"]);
+var SHA256 = /^[0-9a-f]{64}$/;
+var BUNDLE_ID = SHA256;
+var MAX_ROOTS = 32;
+var MAX_ROOT_BYTES = 255;
 var PlatformRequestError = class extends Error {
   code;
   httpStatus;
@@ -30124,11 +30132,11 @@ var PlatformRequestError = class extends Error {
 };
 var refusalMessages = {
   repository_not_enrolled: "repository is not enrolled with the AgentCore GitHub App",
+  flow_source_missing: "the repository isn't a flow source; an administrator adds it in the portal \u2192 Connections",
   role_app_missing: "the role has no App; save one on the role's page",
   role_app_permission_missing: "the role's App lacks Actions read or Contents read; grant both in the App's settings, then save the App on the role again (or re-save the role's tools)",
   role_tools_missing: "the role's tools lack Actions read or Contents read; add both on the role's page",
-  github_account_not_linked: "link your GitHub account in the portal \u2192 Connections",
-  agent_not_found: "agent was not found for the linked portal owner",
+  agent_not_found: "agent was not found for this tenant",
   timeout_over_ceiling: "timeout exceeds the platform ceiling",
   budget_over_ceiling: "budget exceeds the platform ceiling",
   fork_not_allowed: "fork pull requests are not allowed",
@@ -30140,7 +30148,9 @@ var refusalMessages = {
   invalid_request: "the platform refused the action request",
   invalid_timeout: "timeout must be a positive whole number",
   invalid_budget: "budget must be a positive number",
-  run_not_yours: "this run was started by another workflow run"
+  run_not_yours: "this run was started by another workflow run",
+  run_files_unavailable: "run files are unavailable",
+  input_bundle_unavailable: "the input bundle is unavailable"
 };
 function required2(value, message) {
   const trimmed = value?.trim();
@@ -30196,6 +30206,158 @@ function safeUrl(raw, platform, expectedPath) {
     return void 0;
   }
 }
+function signedObjectUrl(raw) {
+  if (typeof raw !== "string") return void 0;
+  try {
+    const url = new URL(raw);
+    const host = url.hostname.toLowerCase();
+    const trusted = host === "s3.amazonaws.com" || /^s3[.-][a-z0-9-]+\.amazonaws\.com(?:\.cn)?$/u.test(host) || /^[a-z0-9][a-z0-9.-]*\.s3(?:[.-][a-z0-9-]+)?\.amazonaws\.com(?:\.cn)?$/u.test(host);
+    if (url.protocol !== "https:" || url.username || url.password || url.hash || !trusted) return void 0;
+    return url.toString();
+  } catch {
+    return void 0;
+  }
+}
+function safeRelativePath(value) {
+  if (!value || value.includes("\\") || value.includes("\0") || value.startsWith("/") || new TextEncoder().encode(value).byteLength > MAX_ROOT_BYTES) return false;
+  const parts = value.split("/");
+  return parts.every((part) => part.length > 0 && part !== "." && part !== "..") && parts.join("/") === value;
+}
+function runFileRoots(value) {
+  if (!Array.isArray(value) || value.length < 1 || value.length > MAX_ROOTS || value.some((root) => typeof root !== "string" || !safeRelativePath(root))) return void 0;
+  const roots = value;
+  if (roots.some((root, index) => roots.some((other, otherIndex) => index !== otherIndex && (root === other || root.startsWith(`${other}/`) || other.startsWith(`${root}/`))))) return void 0;
+  return [...roots];
+}
+var TAR_BLOCK = 512;
+function tarText(block, start, length) {
+  const field = block.subarray(start, start + length);
+  const end = field.indexOf(0);
+  return new TextDecoder("utf-8", { fatal: true }).decode(field.subarray(0, end < 0 ? field.length : end));
+}
+function tarOctal(block, start, length) {
+  const value = tarText(block, start, length).trim();
+  if (!/^[0-7]+$/u.test(value)) return void 0;
+  const parsed = Number.parseInt(value, 8);
+  return Number.isSafeInteger(parsed) ? parsed : void 0;
+}
+function tarChecksumMatches(block) {
+  const expected = tarOctal(block, 148, 8);
+  if (expected === void 0) return false;
+  let sum = 0;
+  for (let index = 0; index < TAR_BLOCK; index += 1) sum += index >= 148 && index < 156 ? 32 : block[index];
+  return sum === expected;
+}
+function allZero(bytes) {
+  return bytes.every((byte) => byte === 0);
+}
+function parseRunOutputArchive(archive, outputRoots, maxBytes) {
+  const unsafe = () => {
+    throw new Error("output bundle is unsafe");
+  };
+  const roots = runFileRoots([...outputRoots]) ?? unsafe();
+  if (!Number.isSafeInteger(maxBytes) || maxBytes < 1 || archive.byteLength > maxBytes) {
+    throw new Error("output bundle exceeds the size limit");
+  }
+  if (archive.byteLength < TAR_BLOCK * 2 || archive.byteLength % TAR_BLOCK !== 0) unsafe();
+  const entries = [];
+  const paths = /* @__PURE__ */ new Set();
+  const files = /* @__PURE__ */ new Set();
+  let offset = 0;
+  try {
+    while (true) {
+      if (offset + TAR_BLOCK > archive.byteLength) unsafe();
+      const header = archive.subarray(offset, offset + TAR_BLOCK);
+      if (allZero(header)) {
+        if (offset + TAR_BLOCK * 2 > archive.byteLength || !allZero(archive.subarray(offset))) unsafe();
+        return entries;
+      }
+      if (!tarChecksumMatches(header)) unsafe();
+      const name = tarText(header, 0, 100);
+      const prefix = tarText(header, 345, 155);
+      const path = prefix ? `${prefix}/${name}` : name;
+      const size = tarOctal(header, 124, 12);
+      const mode = tarOctal(header, 100, 8);
+      const flag = String.fromCharCode(header[156]);
+      const type = flag === "0" || flag === "\0" ? "file" : flag === "5" ? "directory" : unsafe();
+      if (size === void 0 || mode === void 0 || mode > 511 || type === "directory" && size !== 0 || !safeRelativePath(path) || !roots.some((root) => path === root || path.startsWith(`${root}/`)) || paths.has(path)) unsafe();
+      const parts = path.split("/");
+      for (let index = 1; index < parts.length; index += 1) {
+        if (files.has(parts.slice(0, index).join("/"))) unsafe();
+      }
+      if (type === "file" && [...paths].some((other) => other.startsWith(`${path}/`))) unsafe();
+      const bodyStart = offset + TAR_BLOCK;
+      const next = bodyStart + Math.ceil(size / TAR_BLOCK) * TAR_BLOCK;
+      if (next > archive.byteLength) unsafe();
+      paths.add(path);
+      if (type === "file") files.add(path);
+      entries.push({
+        path,
+        type,
+        mode,
+        ...type === "file" ? { body: archive.slice(bodyStart, bodyStart + size) } : {}
+      });
+      offset = next;
+    }
+  } catch (error) {
+    if (error instanceof Error && error.message === "output bundle is unsafe") throw error;
+    return unsafe();
+  }
+}
+function sameStrings(left, right) {
+  return left.length === right.length && left.every((value, index) => value === right[index]);
+}
+async function sha256(bytes) {
+  const digest = await crypto.subtle.digest("SHA-256", new Uint8Array(bytes).buffer);
+  return [...new Uint8Array(digest)].map((value) => value.toString(16).padStart(2, "0")).join("");
+}
+function runFileBundle(raw, expected) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new Error("platform returned an invalid input bundle");
+  const value = raw;
+  if (Object.keys(value).sort().join(",") !== "id,input_roots,output_roots,sha256,size_bytes") {
+    throw new Error("platform returned an invalid input bundle");
+  }
+  const inputRoots = runFileRoots(value.input_roots);
+  const outputRoots = runFileRoots(value.output_roots);
+  if (typeof value.id !== "string" || !BUNDLE_ID.test(value.id) || !inputRoots || !outputRoots || value.size_bytes !== expected.size_bytes || value.sha256 !== expected.sha256 || !sameStrings(inputRoots, expected.input_roots) || !sameStrings(outputRoots, expected.output_roots)) {
+    throw new Error("platform returned an invalid input bundle");
+  }
+  return {
+    id: value.id,
+    input_roots: inputRoots,
+    output_roots: outputRoots,
+    size_bytes: expected.size_bytes,
+    sha256: expected.sha256
+  };
+}
+function signedTransfer(raw, purpose) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    throw new Error(`platform returned an invalid ${purpose} descriptor`);
+  }
+  const value = raw;
+  const expectedKeys = purpose === "upload" ? "expires_at,headers,url" : "expires_at,url";
+  if (Object.keys(value).sort().join(",") !== expectedKeys) {
+    throw new Error(`platform returned an invalid ${purpose} descriptor`);
+  }
+  const url = signedObjectUrl(value.url);
+  if (!url) throw new Error(`platform returned an untrusted ${purpose} URL`);
+  if (!Number.isSafeInteger(value.expires_at) || Number(value.expires_at) < 1) {
+    throw new Error(`platform returned an invalid ${purpose} descriptor`);
+  }
+  if (purpose === "download") return { url, headers: {}, expiresAt: Number(value.expires_at) };
+  if (!value.headers || typeof value.headers !== "object" || Array.isArray(value.headers)) {
+    throw new Error("platform returned an invalid upload descriptor");
+  }
+  const headers = {};
+  for (const [name, headerValue] of Object.entries(value.headers)) {
+    const normalizedName = name.toLowerCase();
+    if (typeof headerValue !== "string" || !name || /[\r\n]/u.test(name + headerValue) || normalizedName === "authorization" || normalizedName === "cookie" || normalizedName === "proxy-authorization") {
+      throw new Error("platform returned an invalid upload descriptor");
+    }
+    headers[name] = headerValue;
+  }
+  return { url, headers, expiresAt: Number(value.expires_at) };
+}
 function runView(raw, platform, create, expectedId) {
   const id = raw.id;
   const status = raw.status;
@@ -30218,6 +30380,19 @@ function runView(raw, platform, create, expectedId) {
   if (raw.reason !== void 0 && typeof raw.reason !== "string") {
     throw new Error("platform returned an invalid poll response");
   }
+  let output;
+  if (raw.output_url !== void 0 || raw.output !== void 0) {
+    const url = safeUrl(raw.output_url, platform, `/api/actions/runs/${id}/output`);
+    const descriptor = raw.output;
+    if (!url || !descriptor || typeof descriptor !== "object" || Array.isArray(descriptor) || Object.keys(descriptor).sort().join(",") !== "sha256,size_bytes") {
+      throw new Error("platform returned an invalid poll response");
+    }
+    const metadata = descriptor;
+    if (!Number.isSafeInteger(metadata.size_bytes) || Number(metadata.size_bytes) < 1 || typeof metadata.sha256 !== "string" || !SHA256.test(metadata.sha256)) {
+      throw new Error("platform returned an invalid poll response");
+    }
+    output = { url, sizeBytes: Number(metadata.size_bytes), sha256: metadata.sha256 };
+  }
   return {
     id,
     status,
@@ -30226,7 +30401,8 @@ function runView(raw, platform, create, expectedId) {
     ...pollUrl === void 0 ? {} : { pollUrl },
     ...raw.result === void 0 ? {} : { result: raw.result },
     ...raw.cost_usd === void 0 ? {} : { costUsd: raw.cost_usd },
-    ...raw.reason === void 0 ? {} : { reason: raw.reason }
+    ...raw.reason === void 0 ? {} : { reason: raw.reason },
+    ...output === void 0 ? {} : { outputDescriptor: output }
   };
 }
 async function oidcToken(config, request) {
@@ -30268,8 +30444,105 @@ async function platformRequest(config, request, url, init) {
   }
   return body;
 }
+function checksumBase64(digest) {
+  let binary = "";
+  for (let index = 0; index < digest.length; index += 2) {
+    binary += String.fromCharCode(Number.parseInt(digest.slice(index, index + 2), 16));
+  }
+  return btoa(binary);
+}
+async function prepareRunFiles(config, run, request) {
+  if (!run.files) return void 0;
+  const inputRoots = runFileRoots(run.files.inputRoots);
+  const outputRoots = runFileRoots(run.files.outputRoots);
+  if (!inputRoots || !outputRoots || !(run.files.archive instanceof Uint8Array) || run.files.archive.byteLength < 1) {
+    throw new Error("run files are invalid");
+  }
+  const expected = {
+    input_roots: inputRoots,
+    output_roots: outputRoots,
+    size_bytes: run.files.archive.byteLength,
+    sha256: await sha256(run.files.archive)
+  };
+  const prepared = await platformRequest(
+    config,
+    request,
+    new URL("/api/actions/runs/input", config.platform).toString(),
+    { method: "POST", body: JSON.stringify({ key: run.key, role: run.role, bundle: expected }) }
+  );
+  if (Object.keys(prepared).sort().join(",") !== "bundle,upload") {
+    throw new Error("platform returned an invalid input bundle");
+  }
+  const bundle = runFileBundle(prepared.bundle, expected);
+  const upload = signedTransfer(prepared.upload, "upload");
+  const contentLength = Object.entries(upload.headers).find(([name]) => name.toLowerCase() === "content-length")?.[1];
+  const checksum = Object.entries(upload.headers).find(([name]) => name.toLowerCase() === "x-amz-checksum-sha256")?.[1];
+  if (contentLength !== String(expected.size_bytes) || checksum !== checksumBase64(expected.sha256)) {
+    throw new Error("platform returned an invalid upload descriptor");
+  }
+  const response = await request(upload.url, {
+    method: "PUT",
+    headers: upload.headers,
+    body: run.files.archive,
+    credentials: "omit",
+    redirect: "error",
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
+  });
+  if (!response.ok) throw new Error(`could not upload input bundle (HTTP ${response.status})`);
+  return bundle;
+}
+async function readExactResponse(response, expectedBytes) {
+  if (!response.body) throw new Error("platform returned an empty output bundle");
+  const declaredLength = response.headers.get("content-length");
+  if (declaredLength !== null && declaredLength !== String(expectedBytes)) {
+    throw new Error("output bundle size does not match");
+  }
+  const reader = response.body.getReader();
+  const chunks = [];
+  let total = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > expectedBytes) {
+      await reader.cancel();
+      throw new Error("output bundle size does not match");
+    }
+    chunks.push(value);
+  }
+  if (total !== expectedBytes) throw new Error("output bundle size does not match");
+  const archive = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    archive.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return archive;
+}
+async function downloadRunFiles(config, descriptor, request) {
+  const raw = await platformRequest(config, request, descriptor.url, { method: "GET" });
+  if (Object.keys(raw).sort().join(",") !== "download_url,expires_at,sha256,size_bytes" || raw.size_bytes !== descriptor.sizeBytes || raw.sha256 !== descriptor.sha256) {
+    throw new Error("platform returned an invalid output descriptor");
+  }
+  const download = signedTransfer({
+    url: raw.download_url,
+    expires_at: raw.expires_at
+  }, "download");
+  const response = await request(download.url, {
+    method: "GET",
+    headers: {},
+    credentials: "omit",
+    redirect: "error",
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
+  });
+  if (!response.ok) throw new Error(`could not download output bundle (HTTP ${response.status})`);
+  const archive = await readExactResponse(response, descriptor.sizeBytes);
+  if (await sha256(archive) !== descriptor.sha256) throw new Error("output bundle checksum does not match");
+  return { archive, sizeBytes: descriptor.sizeBytes, sha256: descriptor.sha256 };
+}
 async function runOnPlatform(config, run, dependencies) {
   const { fetch: request, now, wait } = dependencies;
+  const files = await prepareRunFiles(config, run, request);
   const requestBody = {
     agent: run.agent,
     role: run.role,
@@ -30283,7 +30556,8 @@ async function runOnPlatform(config, run, dependencies) {
       pull_request_number: run.pullRequestNumber
     },
     ...run.timeoutSeconds === void 0 ? {} : { timeout_seconds: run.timeoutSeconds },
-    ...run.budgetUsd === void 0 ? {} : { budget_usd: run.budgetUsd }
+    ...run.budgetUsd === void 0 ? {} : { budget_usd: run.budgetUsd },
+    ...files === void 0 ? {} : { files }
   };
   const created = runView(await platformRequest(
     config,
@@ -30313,7 +30587,10 @@ async function runOnPlatform(config, run, dependencies) {
     }
     current = polled;
   }
-  return current;
+  if (!current.outputDescriptor) return current;
+  const { outputDescriptor, ...view } = current;
+  const output = await downloadRunFiles(config, outputDescriptor, request);
+  return { ...view, output };
 }
 async function cancelPlatformRun(config, runId, dependencies) {
   if (!INVOCATION_ID.test(runId)) throw new PlatformRequestError("run id is not a platform run id");
@@ -30503,14 +30780,11 @@ function failure(metadata) {
 }
 async function runOnAgentCore(config, workspace, run, dependencies) {
   try {
-    const declaredOutputs = parseWorkspacePaths(config.outputPaths);
-    const unproduced = declaredOutputs.filter((path) => path !== run.resultOutput);
-    if (unproduced.length) {
-      throw new BackendConfigurationError(`AgentCore writes only the result-output ${run.resultOutput === void 0 ? "(none is mapped)" : JSON.stringify(run.resultOutput)}; declared outputs it can't produce: ${unproduced.join(", ")}`);
-    }
+    const outputRoots = parseWorkspacePaths(config.outputPaths).filter((path) => path !== run.resultOutput);
     const prompt = await workspaceFile(workspace, run.promptFile, `prompt-file ${JSON.stringify(run.promptFile)}`);
     if (!prompt?.trim()) throw new BackendConfigurationError(`prompt-file ${JSON.stringify(run.promptFile)} is empty`);
     const inputs = parseWorkspacePaths(config.inputPaths);
+    const files = outputRoots.length ? await runFiles(workspace, inputs, outputRoots, run) : void 0;
     const oidc = (() => {
       try {
         return oidcConfiguration(dependencies.environment);
@@ -30526,12 +30800,14 @@ async function runOnAgentCore(config, workspace, run, dependencies) {
       view = await runOnPlatform(platformConfig, {
         agent: run.agent,
         role: run.role,
-        // The runtime works on the repository's own checkout; the Task's declared inputs are named, not uploaded.
-        prompt: inputs.length ? `${prompt.trimEnd()}
+        // Without files the runtime works on the repository's own checkout and the declared inputs are named here;
+        // with files it says itself where the input files are and which outputs it collects.
+        prompt: files || !inputs.length ? prompt : `${prompt.trimEnd()}
 
 Input paths in the repository:
 ${inputs.map((path) => `- ${path}`).join("\n")}
-` : prompt,
+`,
+        ...files === void 0 ? {} : { files },
         key: dependencies.idempotencyKey,
         ...run.deliver === void 0 ? {} : { deliver: run.deliver },
         ...run.timeoutSeconds === void 0 ? {} : { timeoutSeconds: run.timeoutSeconds },
@@ -30586,6 +30862,7 @@ ${inputs.map((path) => `- ${path}`).join("\n")}
     }
     if (dependencies.cancelStateFile !== void 0) await (0, import_promises5.rm)(dependencies.cancelStateFile, { force: true }).catch(() => void 0);
     await dependencies.setOutput("status", view.status);
+    if (files) await writeRunOutput(view, files.outputRoots, workspace, dependencies);
     if (view.status !== "succeeded") {
       await dependencies.writeAnnotation("error", "AgentCore run did not succeed", view.status === "cancelled" ? "The AgentCore run was cancelled. Its page has the details." : "The AgentCore run failed. Its page has the details.");
       throw failure({
@@ -30603,6 +30880,68 @@ ${inputs.map((path) => `- ${path}`).join("\n")}
       throw failure({ phase: "unavailable", failureCategory: "configuration", cleanupCategory: "not-required" });
     }
     throw error;
+  }
+}
+function overlapping(roots) {
+  return roots.some((root, index) => roots.some((other, otherIndex) => index !== otherIndex && (root === other || root.startsWith(`${other}/`))));
+}
+async function runFiles(workspace, inputs, outputRoots, run) {
+  if (run.deliver !== void 0) {
+    throw new BackendConfigurationError(`declared outputs come back as files, which can't be combined with deliver ${JSON.stringify(run.deliver)}; declare only the result-output, or drop deliver`);
+  }
+  if (overlapping(inputs) || overlapping(outputRoots)) {
+    throw new BackendConfigurationError("declared input paths, and declared output paths, must not contain one another");
+  }
+  let archive;
+  try {
+    archive = new Uint8Array(await (0, import_consumers.buffer)(await createInputArchive(workspace, inputs)));
+  } catch {
+    throw new BackendConfigurationError("declared inputs must be regular files or directories inside the workspace");
+  }
+  try {
+    parseRunOutputArchive(archive, inputs, archive.byteLength);
+  } catch {
+    throw new BackendConfigurationError(
+      "declared inputs can't be sent to AgentCore: each path segment must be at most 100 bytes and each path at most 255"
+    );
+  }
+  return { inputRoots: inputs, outputRoots, archive };
+}
+async function writeRunOutput(view, outputRoots, workspace, dependencies) {
+  const refuse = async (title, text2) => {
+    await dependencies.writeAnnotation("error", title, text2);
+    throw failure({ phase: "failed", failureCategory: "input-output", cleanupCategory: "not-required" });
+  };
+  if (!view.output) {
+    if (view.status === "succeeded") {
+      await refuse("AgentCore output files missing", "The AgentCore run finished without its declared output files.");
+    }
+    return;
+  }
+  let entries;
+  try {
+    entries = parseRunOutputArchive(view.output.archive, outputRoots, view.output.archive.byteLength);
+  } catch {
+    return refuse(
+      "AgentCore output files refused",
+      "The AgentCore run's output files were not written because they are unsafe."
+    );
+  }
+  try {
+    for (const entry of entries) {
+      if (entry.type === "directory") await writeWorkspaceDirectory(workspace, entry.path);
+      else await writeWorkspaceFile(
+        import_node_stream.Readable.from([Buffer.from(entry.body ?? new Uint8Array())]),
+        workspace,
+        entry.path,
+        entry.mode
+      );
+    }
+  } catch {
+    await refuse(
+      "AgentCore output files refused",
+      "The AgentCore run's output files were not written because they are unsafe."
+    );
   }
 }
 async function cancelRecordedRun(config, runId, dependencies) {

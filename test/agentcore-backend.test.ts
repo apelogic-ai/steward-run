@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { access, mkdir, mkdtemp, readFile, symlink, writeFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -12,6 +13,7 @@ import {
 import { readActionConfig } from "../src/config.ts";
 import { StewardRunFailure, publishFailureMetadata } from "../src/failure-metadata.ts";
 
+const exists = (path: string) => access(path).then(() => true, () => false);
 const PLATFORM = "https://portal.example.test";
 const TOKEN_URL = "https://token.actions.example.test/oidc?request=1";
 const RUN_ID = "0f1e2d3c-4b5a-8697-8a9b-0c1d2e3f4a5b";
@@ -190,15 +192,207 @@ test("runs the mapped agent with the platform origin as the OIDC audience and wr
   assert.deepEqual(deps.annotations, [`notice AgentCore run: ${RUN_URL}`]);
 });
 
-test("a declared output the run can't produce is refused before any run is created", async () => {
+// Declared outputs besides the result-output come back in the run's output bundle. The bundle is untrusted (the
+// agent can upload its own), so the vendored client's strict reader checks it before anything is written.
+function octal(value: number, width: number): Buffer {
+  return Buffer.from(value.toString(8).padStart(width - 1, "0") + "\0", "ascii");
+}
+
+interface TarEntry { name: string; body?: string; type?: string; link?: string; mode?: number }
+
+function tar(entries: TarEntry[]): Buffer {
+  const blocks: Buffer[] = [];
+  for (const entry of entries) {
+    const header = Buffer.alloc(512);
+    header.write(entry.name, 0, 100, "utf8");
+    octal(entry.mode ?? 0o644, 8).copy(header, 100);
+    octal(0, 8).copy(header, 108);
+    octal(0, 8).copy(header, 116);
+    const body = Buffer.from(entry.body ?? "");
+    octal(body.length, 12).copy(header, 124);
+    octal(0, 12).copy(header, 136);
+    header.fill(0x20, 148, 156);
+    header.write(entry.type ?? "0", 156, 1, "ascii");
+    if (entry.link) header.write(entry.link, 157, 100, "utf8");
+    header.write("ustar\0", 257, 6, "ascii");
+    header.write("00", 263, 2, "ascii");
+    octal([...header].reduce((sum, byte) => sum + byte, 0), 8).copy(header, 148);
+    blocks.push(header, body, Buffer.alloc((512 - (body.length % 512)) % 512));
+  }
+  return Buffer.concat([...blocks, Buffer.alloc(1024)]);
+}
+
+const UPLOAD_URL = "https://bucket.s3.us-east-1.amazonaws.com/input?X-Amz-Signature=one";
+const DOWNLOAD_URL = "https://bucket.s3.us-east-1.amazonaws.com/output?X-Amz-Signature=two";
+
+/** A platform that takes the input bundle and returns `output` as the run's output bundle. */
+function filePlatform(status: string, output?: Buffer) {
+  const requests: Array<{ url: string; body?: string }> = [];
+  let inputArchive: Buffer | undefined;
+  const sha = (bytes: Buffer) => createHash("sha256").update(bytes).digest("hex");
+  const json = (code: number, body: unknown) => new Response(JSON.stringify(body), { status: code });
+  const view = { id: RUN_ID, deadline: 2_000_000_000, run_url: RUN_URL };
+  const fetch: typeof globalThis.fetch = async (input: string | URL | Request, init?: RequestInit) => {
+    const url = String(input);
+    if (url.startsWith(TOKEN_URL)) return json(200, { value: "oidc-secret-token" });
+    requests.push({ url, ...(typeof init?.body === "string" ? { body: init.body } : {}) });
+    if (url === `${PLATFORM}/api/actions/runs/input`) {
+      const { bundle } = JSON.parse(String(init?.body)) as { bundle: Record<string, unknown> };
+      return json(200, { bundle: { id: "ab".repeat(32), ...bundle }, upload: {
+        url: UPLOAD_URL,
+        headers: { "content-length": String(bundle.size_bytes),
+          "x-amz-checksum-sha256": Buffer.from(String(bundle.sha256), "hex").toString("base64") },
+        expires_at: 1_900_000_000,
+      } });
+    }
+    if (url === UPLOAD_URL) {
+      inputArchive = Buffer.from(init?.body as Uint8Array);
+      return new Response(null, { status: 200 });
+    }
+    if (url === `${PLATFORM}/api/actions/runs`) {
+      return json(202, { ...view, status: "queued", poll_url: `${PLATFORM}/api/actions/runs/${RUN_ID}` });
+    }
+    if (url === `${PLATFORM}/api/actions/runs/${RUN_ID}`) {
+      return json(200, { ...view, status, ...(status === "succeeded" ? { result: "All checks pass." } : {}),
+        ...(output === undefined ? {} : { output_url: `${PLATFORM}/api/actions/runs/${RUN_ID}/output`,
+          output: { size_bytes: output.length, sha256: sha(output) } }) });
+    }
+    if (url === `${PLATFORM}/api/actions/runs/${RUN_ID}/output` && output) {
+      return json(200, { download_url: DOWNLOAD_URL, size_bytes: output.length, sha256: sha(output),
+        expires_at: 1_900_000_000 });
+    }
+    if (url === DOWNLOAD_URL && output) {
+      return new Response(output, { status: 200, headers: { "content-length": String(output.length) } });
+    }
+    throw new Error(`unexpected request ${url}`);
+  };
+  return { fetch, requests, input: () => inputArchive };
+}
+
+async function fileWorkspace(): Promise<string> {
   const root = await workspace(mapped());
+  await mkdir(join(root, "src"));
+  await writeFile(join(root, "src/a.ts"), "export const a = 1;\n");
+  await writeFile(join(root, "src/b.ts"), "export const b = 2;\n");
+  return root;
+}
+
+const fileConfig = () => workflowConfig("out/result.md\nout/report.json");
+
+test("declared outputs besides the result-output come back through the run's output bundle", async () => {
+  const root = await fileWorkspace();
   const run = await agentCoreRunFor(root, source, {});
-  const { fetch, requests } = platform([]);
+  const { fetch, requests, input } = filePlatform("succeeded", tar([{ name: "out/report.json", body: "{\"ok\":true}" }]));
   const deps = dependencies(fetch);
-  await assert.rejects(runOnAgentCore(workflowConfig("out/result.md\nout/report.json"), root, run!, deps.value),
+  await runOnAgentCore(fileConfig(), root, run!, deps.value);
+
+  assert.deepEqual(requests.map(({ url }) => url), [
+    `${PLATFORM}/api/actions/runs/input`, UPLOAD_URL, `${PLATFORM}/api/actions/runs`,
+    `${PLATFORM}/api/actions/runs/${RUN_ID}`, `${PLATFORM}/api/actions/runs/${RUN_ID}/output`, DOWNLOAD_URL,
+  ]);
+  const prepared = JSON.parse(requests[0]!.body!) as { bundle: { input_roots: string[]; output_roots: string[] } };
+  assert.deepEqual(prepared.bundle.input_roots, ["src/a.ts", "src/b.ts"]);
+  assert.deepEqual(prepared.bundle.output_roots, ["out/report.json"]);
+  assert.ok(input()!.includes(Buffer.from("export const a = 1;")));
+  // The runtime describes where the input files are; the prompt doesn't repeat the repository paths.
+  const body = JSON.parse(requests[2]!.body!) as { prompt: string };
+  assert.equal(body.prompt, "Fix the failing check.\n");
+  assert.equal(await readFile(join(root, "out/report.json"), "utf8"), "{\"ok\":true}");
+  assert.equal(await readFile(join(root, "out/result.md"), "utf8"), "All checks pass.");
+});
+
+test("a run with declared outputs that also asks for delivery is refused before any request", async () => {
+  const root = await fileWorkspace();
+  const run = await agentCoreRunFor(root, source, {});
+  const { fetch, requests } = filePlatform("succeeded");
+  const deps = dependencies(fetch);
+  await assert.rejects(runOnAgentCore(fileConfig(), root, { ...run!, deliver: "pull-request" }, deps.value),
     (error: unknown) => error instanceof StewardRunFailure && error.metadata.failureCategory === "configuration");
   assert.equal(requests.length, 0);
-  assert.match(deps.annotations[0]!, /declared outputs it can't produce: out\/report\.json/u);
+  assert.match(deps.annotations[0]!, /can't be combined with deliver "pull-request"/u);
+});
+
+const hostileOutputs: Array<[string, TarEntry[]]> = [
+  ["a traversal entry", [{ name: "out/../escape", body: "x" }]],
+  ["an absolute path", [{ name: "/out/report.json", body: "x" }]],
+  ["a symlink", [{ name: "out/report.json", type: "2", link: "../../escape" }]],
+  ["a hard link", [{ name: "out/report.json", type: "1", link: "task.md" }]],
+  ["a device", [{ name: "out/report.json", type: "3" }]],
+  ["an entry outside the declared outputs", [{ name: "task.md", body: "overwritten" }]],
+  ["a duplicate entry", [{ name: "out/report.json", body: "x" }, { name: "out/report.json", body: "y" }]],
+  ["a file used as a parent", [{ name: "out/report.json", body: "x" }, { name: "out/report.json/inner", body: "y" }]],
+];
+
+for (const [label, entries] of hostileOutputs) {
+  test(`an output bundle with ${label} is refused and nothing is written`, async () => {
+    const root = await fileWorkspace();
+    const run = await agentCoreRunFor(root, source, {});
+    const { fetch } = filePlatform("succeeded", tar(entries));
+    const deps = dependencies(fetch);
+    await assert.rejects(runOnAgentCore(fileConfig(), root, run!, deps.value),
+      (error: unknown) => error instanceof StewardRunFailure && error.metadata.failureCategory === "input-output");
+    assert.equal(await exists(join(root, "out/report.json")), false);
+    assert.equal(await exists(join(root, "out/result.md")), false);
+    assert.equal(await exists(join(root, "..", "escape")), false);
+    assert.equal(await readFile(join(root, "task.md"), "utf8"), "Fix the failing check.\n");
+    assert.ok(deps.annotations.includes(
+      "error AgentCore output files refused: The AgentCore run's output files were not written because they are unsafe."));
+  });
+}
+
+test("a symlinked output parent in the workspace is not followed", async () => {
+  const root = await fileWorkspace();
+  const outside = await mkdtemp(join(tmpdir(), "steward-run-outside-"));
+  await symlink(outside, join(root, "out"));
+  const run = await agentCoreRunFor(root, source, {});
+  const { fetch } = filePlatform("succeeded", tar([{ name: "out/report.json", body: "x" }]));
+  const deps = dependencies(fetch);
+  await assert.rejects(runOnAgentCore(fileConfig(), root, run!, deps.value),
+    (error: unknown) => error instanceof StewardRunFailure && error.metadata.failureCategory === "input-output");
+  assert.equal(await exists(join(outside, "report.json")), false);
+});
+
+test("a failed run's output files are still written, then the Task fails", async () => {
+  const root = await fileWorkspace();
+  const run = await agentCoreRunFor(root, source, {});
+  const { fetch } = filePlatform("failed", tar([{ name: "out/report.json", body: "partial" }]));
+  const deps = dependencies(fetch);
+  await assert.rejects(runOnAgentCore(fileConfig(), root, run!, deps.value),
+    (error: unknown) => error instanceof StewardRunFailure && error.metadata.phase === "failed");
+  assert.equal(await readFile(join(root, "out/report.json"), "utf8"), "partial");
+});
+
+test("an existing declared output is replaced, as the Steward backend does", async () => {
+  const root = await fileWorkspace();
+  await mkdir(join(root, "out"));
+  await writeFile(join(root, "out/report.json"), "old");
+  const run = await agentCoreRunFor(root, source, {});
+  const { fetch } = filePlatform("succeeded", tar([{ name: "out/report.json", body: "new" }]));
+  await runOnAgentCore(fileConfig(), root, run!, dependencies(fetch).value);
+  assert.equal(await readFile(join(root, "out/report.json"), "utf8"), "new");
+});
+
+test("a succeeded run that returns no output bundle for declared outputs fails the Task", async () => {
+  const root = await fileWorkspace();
+  const run = await agentCoreRunFor(root, source, {});
+  const { fetch } = filePlatform("succeeded");
+  const deps = dependencies(fetch);
+  await assert.rejects(runOnAgentCore(fileConfig(), root, run!, deps.value),
+    (error: unknown) => error instanceof StewardRunFailure && error.metadata.failureCategory === "input-output");
+  assert.equal(await exists(join(root, "out/result.md")), false);
+});
+
+test("an input path the platform's bundle can't carry is refused before any request", async () => {
+  const root = await fileWorkspace();
+  const long = `src/${"n".repeat(120)}.ts`;
+  await writeFile(join(root, long), "x");
+  const run = await agentCoreRunFor(root, source, {});
+  const { fetch, requests } = filePlatform("succeeded");
+  const deps = dependencies(fetch);
+  await assert.rejects(runOnAgentCore({ ...fileConfig(), inputPaths: long }, root, run!, deps.value),
+    (error: unknown) => error instanceof StewardRunFailure && error.metadata.failureCategory === "configuration");
+  assert.equal(requests.length, 0);
+  assert.match(deps.annotations[0]!, /each path segment must be at most 100 bytes/u);
 });
 
 // Refusal: a repository whose role App isn't installed is refused by AgentCore; the failure carries its code.
@@ -310,7 +504,6 @@ test("an agent name of any length reaches the platform, which reports its own li
 });
 
 // Review of d48908e9: the AgentCore path takes part in the action's cancellation contract.
-const exists = (path: string) => access(path).then(() => true, () => false);
 
 test("records the created run for the final step and clears the record when the run ends", async () => {
   const root = await workspace(mapped());
