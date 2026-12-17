@@ -8,7 +8,7 @@ import { parse } from "yaml";
 
 const governedJobContainer =
   "ghcr.io/apelogic-ai/steward-run@" +
-  "sha256:67c4b11692cec22235c4b9cbc292366946146f1f70e34fd82d9f053eb243bb88";
+  "sha256:ebc5939f89044667779e3fd56d75981ae911be39b0a7e44a3e4405e274cd37a7";
 const buildkitImage =
   "docker.io/moby/buildkit@" +
   "sha256:28a898719c18a33f4e8000685287fa36fd0dd9560c6440227d3a732d79bb41d8";
