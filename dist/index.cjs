@@ -30802,7 +30802,7 @@ async function runOnAgentCore(config, workspace, run, dependencies) {
         role: run.role,
         // Without files the runtime works on the repository's own checkout and the declared inputs are named here;
         // with files it says itself where the input files are and which outputs it collects.
-        prompt: files || !inputs.length ? prompt : `${prompt.trimEnd()}
+        prompt: files ? withRuntimeLocations(prompt) : !inputs.length ? prompt : `${prompt.trimEnd()}
 
 Input paths in the repository:
 ${inputs.map((path) => `- ${path}`).join("\n")}
@@ -30881,6 +30881,13 @@ ${inputs.map((path) => `- ${path}`).join("\n")}
     }
     throw error;
   }
+}
+var STEWARD_LOCATIONS_LINE = "In this run, `/sandbox/steward-input` is `../inputs` and `$STEWARD_OUTPUT_DIR` is the current directory, wherever the prompt or the input files name them.";
+function withRuntimeLocations(prompt) {
+  const mapped = prompt.replace(/\/sandbox\/steward-input(?![\w-]|\.\w)/gu, "../inputs").replace(/\$\{STEWARD_OUTPUT_DIR\}|\$STEWARD_OUTPUT_DIR(?!\w)/gu, ".");
+  return `${STEWARD_LOCATIONS_LINE}
+
+${mapped}`;
 }
 function overlapping(roots) {
   return roots.some((root, index) => roots.some((other, otherIndex) => index !== otherIndex && (root === other || root.startsWith(`${other}/`))));

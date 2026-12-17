@@ -7,7 +7,7 @@ import test from "node:test";
 import { parse } from "yaml";
 
 import {
-  BACKEND_CONFIG_PATH, BackendConfigurationError, agentCoreRunFor, backendForTask, cancelRecordedAgentCoreRun,
+  BACKEND_CONFIG_PATH, BackendConfigurationError, STEWARD_LOCATIONS_LINE, agentCoreRunFor, backendForTask, cancelRecordedAgentCoreRun,
   recordedAgentCoreRun, runOnAgentCore, taskSource,
 } from "../src/agentcore-backend.ts";
 import { readActionConfig } from "../src/config.ts";
@@ -294,11 +294,49 @@ test("declared outputs besides the result-output come back through the run's out
   assert.deepEqual(prepared.bundle.input_roots, ["src/a.ts", "src/b.ts"]);
   assert.deepEqual(prepared.bundle.output_roots, ["out/report.json"]);
   assert.ok(input()!.includes(Buffer.from("export const a = 1;")));
-  // The runtime describes where the input files are; the prompt doesn't repeat the repository paths.
+  // The runtime describes where the input files are; the prompt doesn't repeat the repository paths. It starts with the
+  // line that maps Steward's locations for anything in the input files that names them.
   const body = JSON.parse(requests[2]!.body!) as { prompt: string };
-  assert.equal(body.prompt, "Fix the failing check.\n");
+  assert.equal(body.prompt, `${STEWARD_LOCATIONS_LINE}\n\nFix the failing check.\n`);
   assert.equal(await readFile(join(root, "out/report.json"), "utf8"), "{\"ok\":true}");
   assert.equal(await readFile(join(root, "out/result.md"), "utf8"), "All checks pass.");
+});
+
+// A Task's prompt names Steward's locations; on AgentCore they are the runtime's: the input files are read-only at
+// ../inputs beside the checkout, and the declared outputs are collected from the checkout itself.
+test("a file run's prompt gets the runtime's locations for Steward's input and output locations", async () => {
+  const root = await fileWorkspace();
+  await writeFile(join(root, "task.md"), [
+    "Inputs: `/sandbox/steward-input/in/` (`request.json`). Read **`/sandbox/steward-input/in/skills/x/SKILL.md`**.",
+    "Write all output under `$STEWARD_OUTPUT_DIR/out/` (create it first): mkdir -p \"$STEWARD_OUTPUT_DIR/out\".",
+    "Then write ${STEWARD_OUTPUT_DIR}/out/report.md; the bare forms are /sandbox/steward-input and $STEWARD_OUTPUT_DIR.",
+    "Unchanged: $STEWARD_OUTPUT_DIRS, ${STEWARD_OUTPUT_DIR_X}, /sandbox/steward-inputs and /sandbox/steward-input.tar.",
+    "",
+  ].join("\n"));
+  const run = await agentCoreRunFor(root, source, {});
+  const { fetch, requests } = filePlatform("succeeded", tar([{ name: "out/report.json", body: "{}" }]));
+  await runOnAgentCore(fileConfig(), root, run!, dependencies(fetch).value);
+  const body = JSON.parse(requests.find(({ url }) => url === `${PLATFORM}/api/actions/runs`)!.body!) as { prompt: string };
+  assert.equal(body.prompt, [
+    STEWARD_LOCATIONS_LINE,
+    "",
+    "Inputs: `../inputs/in/` (`request.json`). Read **`../inputs/in/skills/x/SKILL.md`**.",
+    "Write all output under `./out/` (create it first): mkdir -p \"./out\".",
+    "Then write ./out/report.md; the bare forms are ../inputs and ..",
+    "Unchanged: $STEWARD_OUTPUT_DIRS, ${STEWARD_OUTPUT_DIR_X}, /sandbox/steward-inputs and /sandbox/steward-input.tar.",
+    "",
+  ].join("\n"));
+});
+
+test("a result-only run's prompt is sent as written, Steward locations included", async () => {
+  const root = await workspace(mapped());
+  await writeFile(join(root, "task.md"), "Write $STEWARD_OUTPUT_DIR/out/x from /sandbox/steward-input/in.\n");
+  const run = await agentCoreRunFor(root, source, {});
+  const { fetch, requests } = platform([created(), finished("succeeded", { result: "ok" })]);
+  await runOnAgentCore(workflowConfig(), root, run!, dependencies(fetch).value);
+  const body = JSON.parse(requests.find(({ body: sent }) => sent)!.body!) as { prompt: string };
+  assert.match(body.prompt, /^Write \$STEWARD_OUTPUT_DIR\/out\/x from \/sandbox\/steward-input\/in\.\n/u);
+  assert.doesNotMatch(body.prompt, /\.\.\/inputs/u);
 });
 
 test("a run with declared outputs that also asks for delivery is refused before any request", async () => {
