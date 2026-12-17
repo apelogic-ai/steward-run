@@ -7,6 +7,8 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.13] - 2026-12-17
+
 ### Added
 
 - A Task written for Steward now runs unchanged on AgentCore when it declares outputs besides `result-output`: its
@@ -504,7 +506,8 @@ v0.8.1, which carries these changes unchanged.
 Releases v0.1.0 through v0.3.9 and their immutable tags are available in the
 [GitHub release history](https://github.com/apelogic-ai/steward-run/releases).
 
-[Unreleased]: https://github.com/apelogic-ai/steward-run/compare/v0.8.12...HEAD
+[Unreleased]: https://github.com/apelogic-ai/steward-run/compare/v0.8.13...HEAD
+[0.8.13]: https://github.com/apelogic-ai/steward-run/compare/v0.8.12...v0.8.13
 [0.8.12]: https://github.com/apelogic-ai/steward-run/compare/v0.8.9...v0.8.12
 [0.8.9]: https://github.com/apelogic-ai/steward-run/compare/v0.8.8...v0.8.9
 [0.8.8]: https://github.com/apelogic-ai/steward-run/compare/v0.8.7...v0.8.8

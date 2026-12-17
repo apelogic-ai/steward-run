@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 import test from "node:test";
 import { parse } from "yaml";
 
-test("the v0.8.12 guide is one self-contained operator runbook", async () => {
+test("the v0.8.13 guide is one self-contained operator runbook", async () => {
   const readme = await readFile(new URL("../README.md", import.meta.url), "utf8");
   const guide = await readFile(new URL("../docs/installation.md", import.meta.url), "utf8");
   const changelog = await readFile(new URL("../CHANGELOG.md", import.meta.url), "utf8");
@@ -17,8 +17,9 @@ test("the v0.8.12 guide is one self-contained operator runbook", async () => {
     await readFile(new URL("../charts/steward-run/Chart.yaml", import.meta.url), "utf8"),
   ) as { kubeVersion?: string };
 
-  assert.match(readme, /v0\.8\.12 installation, setup, and integration guide/u);
-  assert.match(arcReadme, /v0\.8\.12/u);
+  assert.match(readme, /v0\.8\.13 installation, setup, and integration guide/u);
+  assert.match(arcReadme, /v0\.8\.13/u);
+  assert.match(changelog, /## \[0\.8\.13\][\s\S]*?Steward and AgentCore can now be selected independently for each Task/u);
   assert.match(changelog, /## \[0\.8\.12\][\s\S]*?v0\.8\.10 and v0\.8\.11 tags are incomplete publications and must not be used/u);
   assert.match(changelog, /## \[0\.8\.9\]/u);
   assert.match(changelog, /## \[0\.8\.8\]/u);
@@ -156,13 +157,14 @@ test("the public upstream and private-fork integration boundaries are explicit",
 
 test("current authentication, task sources, timeout, links, and examples cannot drift", async () => {
   const root = new URL("..", import.meta.url).pathname;
-  const [guide, readme, specification, actionSource, arcReadme, libraryReadme, releaseNotes, cancelReleaseNotes, idempotencyReleaseNotes, refusalReleaseNotes, agentLogReleaseNotes, taskResponseReleaseNotes, runnerGroupReleaseNotes, imageSourceReleaseNotes, runnerSecurityReleaseNotes, packagePathReleaseNotes, incompleteReleaseNotes, previousReleaseNotes, securityReleaseNotes, priorReleaseNotes] = await Promise.all([
+  const [guide, readme, specification, actionSource, arcReadme, libraryReadme, releaseNotes, agentcoreReleaseNotes, cancelReleaseNotes, idempotencyReleaseNotes, refusalReleaseNotes, agentLogReleaseNotes, taskResponseReleaseNotes, runnerGroupReleaseNotes, imageSourceReleaseNotes, runnerSecurityReleaseNotes, packagePathReleaseNotes, incompleteReleaseNotes, previousReleaseNotes, securityReleaseNotes, priorReleaseNotes] = await Promise.all([
     readFile(new URL("../docs/installation.md", import.meta.url), "utf8"),
     readFile(new URL("../README.md", import.meta.url), "utf8"),
     readFile(new URL("../docs/steward-run-spec.md", import.meta.url), "utf8"),
     readFile(new URL("../action.yml", import.meta.url), "utf8"),
     readFile(new URL("../charts/steward-run-arc/README.md", import.meta.url), "utf8"),
     readFile(new URL("../charts/steward-run/README.md", import.meta.url), "utf8"),
+    readFile(new URL("../docs/release-notes-v0.8.13.md", import.meta.url), "utf8"),
     readFile(new URL("../docs/release-notes-v0.8.12.md", import.meta.url), "utf8"),
     readFile(new URL("../docs/release-notes-v0.8.9.md", import.meta.url), "utf8"),
     readFile(new URL("../docs/release-notes-v0.8.8.md", import.meta.url), "utf8"),
@@ -233,10 +235,14 @@ test("current authentication, task sources, timeout, links, and examples cannot 
   assert.match(guide, /Discovery compares raw strings[\s\S]*?taskIdentity\.resource[\s\S]*?Identity's `issuer` exactly/u);
   assert.match(priorReleaseNotes, /proxy variables are newly honored/u);
   assert.match(priorReleaseNotes, /private-CA request path now follows redirects/u);
-  assert.match(releaseNotes, /\.hypershell\/steward-run\.json/u);
-  assert.match(releaseNotes, /DELETE \/api\/actions\/runs\/\{id\}/u);
-  assert.match(releaseNotes, /`bun-lockfile`/u);
-  assert.match(releaseNotes, /v0\.8\.10 and v0\.8\.11 tags are incomplete publications and must not be used/u);
+  assert.match(releaseNotes, /\.hypershell\/steward-run\.json` now selects the backend for each Task/u);
+  assert.match(releaseNotes, /needs an AgentCore platform that serves Actions run files/u);
+  assert.match(releaseNotes, /\/sandbox\/steward-input/u);
+  assert.match(releaseNotes, /CVE-2026-8926/u);
+  assert.match(agentcoreReleaseNotes, /\.hypershell\/steward-run\.json/u);
+  assert.match(agentcoreReleaseNotes, /DELETE \/api\/actions\/runs\/\{id\}/u);
+  assert.match(agentcoreReleaseNotes, /`bun-lockfile`/u);
+  assert.match(agentcoreReleaseNotes, /v0\.8\.10 and v0\.8\.11 tags are incomplete publications and must not be used/u);
   assert.match(cancelReleaseNotes, /docker exec/u);
   assert.match(cancelReleaseNotes, /--cancel-recorded-task/u);
   assert.match(cancelReleaseNotes, /`outcome`\s+is\s+`cancelled`/u);
@@ -282,7 +288,8 @@ test("current authentication, task sources, timeout, links, and examples cannot 
     [new URL("../README.md", import.meta.url), readme],
     [new URL("../docs/installation.md", import.meta.url), guide],
     [new URL("../docs/steward-run-spec.md", import.meta.url), specification],
-    [new URL("../docs/release-notes-v0.8.12.md", import.meta.url), releaseNotes],
+    [new URL("../docs/release-notes-v0.8.13.md", import.meta.url), releaseNotes],
+    [new URL("../docs/release-notes-v0.8.12.md", import.meta.url), agentcoreReleaseNotes],
     [new URL("../docs/release-notes-v0.8.9.md", import.meta.url), cancelReleaseNotes],
     [new URL("../docs/release-notes-v0.8.8.md", import.meta.url), idempotencyReleaseNotes],
     [new URL("../docs/release-notes-v0.8.7.md", import.meta.url), refusalReleaseNotes],
