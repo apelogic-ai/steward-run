@@ -9,6 +9,11 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- A Task written for Steward now runs unchanged on AgentCore when it declares outputs besides `result-output`: its
+  prompt's Steward input and output locations (`/sandbox/steward-input`, `$STEWARD_OUTPUT_DIR`) are replaced with the
+  AgentCore runtime's (`../inputs`, the checkout), and one first line states the same for input files that name them.
+  Tasks that declare only `result-output`, and Tasks on Steward, are unchanged.
+
 - An AgentCore-selected Task can declare outputs besides `result-output`. Its declared inputs are sent to the run as
   files, and its declared outputs come back as the run's output files, for failed runs too. The output bundle is
   treated as untrusted: the vendored platform client's strict reader checks all of it before anything is written, and

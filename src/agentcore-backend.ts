@@ -289,7 +289,7 @@ export async function runOnAgentCore(
         role: run.role,
         // Without files the runtime works on the repository's own checkout and the declared inputs are named here;
         // with files it says itself where the input files are and which outputs it collects.
-        prompt: files || !inputs.length ? prompt
+        prompt: files ? withRuntimeLocations(prompt) : !inputs.length ? prompt
           : `${prompt.trimEnd()}\n\nInput paths in the repository:\n${inputs.map((path) => `- ${path}`).join("\n")}\n`,
         ...(files === undefined ? {} : { files }),
         key: dependencies.idempotencyKey,
@@ -361,6 +361,26 @@ export async function runOnAgentCore(
     }
     throw error;
   }
+}
+
+/**
+ * The one line a file run's prompt starts with: a Task written for Steward names Steward's input and output
+ * locations, in its prompt and in the input files it reads, and on AgentCore those are the runtime's.
+ */
+export const STEWARD_LOCATIONS_LINE = "In this run, `/sandbox/steward-input` is `../inputs` and `$STEWARD_OUTPUT_DIR` is the "
+  + "current directory, wherever the prompt or the input files name them.";
+
+/**
+ * A file run's prompt with Steward's locations replaced by the AgentCore runtime's. Steward extracts the inputs to
+ * /sandbox/steward-input and collects ./out as $STEWARD_OUTPUT_DIR/out; the runtime puts the inputs read-only at
+ * ../inputs beside the checkout it runs in, and collects ./out from that checkout. Only these exact names change: a
+ * longer name, or a file name such as steward-input.tar, is left as written.
+ */
+function withRuntimeLocations(prompt: string): string {
+  const mapped = prompt
+    .replace(/\/sandbox\/steward-input(?![\w-]|\.\w)/gu, "../inputs")
+    .replace(/\$\{STEWARD_OUTPUT_DIR\}|\$STEWARD_OUTPUT_DIR(?!\w)/gu, ".");
+  return `${STEWARD_LOCATIONS_LINE}\n\n${mapped}`;
 }
 
 function overlapping(roots: readonly string[]): boolean {

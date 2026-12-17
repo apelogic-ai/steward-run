@@ -246,7 +246,10 @@ pipeline. An AgentCore-selected Task gets its declared run mapping from the `run
   Optional fields: `deliver`, `result-output`, `timeout-seconds`, `budget-usd`.
 - **Inputs.** A Task whose only declared output is `result-output` names its declared `inputs` in the prompt, and the
   platform's runtime works on the repository's own checkout. A Task that declares other outputs sends its declared
-  `inputs` as files, read-only beside the checkout.
+  `inputs` as files, read-only beside the checkout. Its prompt can stay as written for Steward: steward-run replaces
+  Steward's locations with the runtime's (`/sandbox/steward-input` becomes `../inputs`, and `$STEWARD_OUTPUT_DIR`
+  becomes the checkout, `.`, where the declared outputs are collected), and starts the prompt with one line stating
+  the same for any input file that names them.
 - **Outputs.** The run's result is written to `result-output`. Any other declared output comes back as the run's output
   files, for a failed run too. They are untrusted: the platform client's strict reader checks the whole bundle first
   (only regular files and directories under the declared outputs; no links, devices, traversal, duplicates or special
