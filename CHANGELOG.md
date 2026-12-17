@@ -9,6 +9,10 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Steward and AgentCore can now be selected independently for each Task in `.hypershell/steward-run.json`. An exact
+  Task selection overrides the repository default, which overrides the organization runner's default; without a
+  selection, the Task stays on Steward. Pipelines and action inputs do not change.
+
 - The scheduled security advisory flow now ends quietly when an open pull request already covers every affected
   lockfile or the default branch is already fixed, while partial coverage continues to the existing fix step.
 

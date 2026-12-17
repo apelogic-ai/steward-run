@@ -1,7 +1,7 @@
-// The AgentCore backend: a repository opts in with .hypershell/steward-run.json, which maps each Task source the
-// pipeline already passes (workflow, invocation-path or package-path) to an AgentCore agent and role. Without the file,
-// or with "backend": "steward", nothing here runs and the Steward path is unchanged. The pipeline YAML, the action's
-// inputs and its outputs stay the same; the AgentCore Actions run client is vendored unchanged (src/vendor/).
+// The AgentCore backend: .hypershell/steward-run.json selects a backend for each Task source the pipeline already
+// passes (workflow, invocation-path or package-path), with an organization default inherited from the runner. The
+// same file maps selected AgentCore Tasks to an agent and role. Without a selection the Steward path is unchanged.
+// The pipeline YAML, the action's inputs and its outputs stay the same; the run client is vendored unchanged.
 import { lstat, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { isAbsolute, relative, resolve } from "node:path";
 import { Readable } from "node:stream";
@@ -27,6 +27,10 @@ const RUN_KEYS = new Set<string>([
 
 export interface TaskSource { kind: SourceKey; value: string }
 
+export type TaskBackend = "agentcore" | "steward";
+
+const ORGANIZATION_BACKEND_VARIABLE = "STEWARD_RUN_ORGANIZATION_BACKEND";
+
 export interface AgentCoreRun {
   platform: URL;
   agent: string;
@@ -50,6 +54,51 @@ export function taskSource(config: WorkflowConfig): TaskSource {
   if (config.workflow !== undefined) return { kind: "workflow", value: config.workflow };
   if (config.invocationPath !== undefined) return { kind: "invocation-path", value: config.invocationPath };
   return { kind: "package-path", value: config.packagePath };
+}
+
+function backendValue(value: unknown, where: string, optional: boolean): TaskBackend | undefined {
+  if (optional && (value === undefined || (typeof value === "string" && value.trim() === ""))) return undefined;
+  if (value !== "agentcore" && value !== "steward") {
+    throw new BackendConfigurationError(`${where} must be "agentcore" or "steward"`);
+  }
+  return value;
+}
+
+/** Resolves one Task independently: exact Task, repository default, organization runner default, then Steward. */
+export function backendForTask(
+  config: Record<string, unknown>, environment: NodeJS.ProcessEnv, source: TaskSource,
+): TaskBackend {
+  let selected: unknown;
+  let hasSelection = false;
+  const configured = config["task-backends"];
+  if (configured !== undefined) {
+    if (!configured || typeof configured !== "object" || Array.isArray(configured)) {
+      throw new BackendConfigurationError(`${BACKEND_CONFIG_PATH}: task-backends must be a JSON object`);
+    }
+    const taskBackends = configured as Record<string, unknown>;
+    const unknown = Object.keys(taskBackends).filter((key) => !(SOURCE_KEYS as readonly string[]).includes(key));
+    if (unknown.length) {
+      throw new BackendConfigurationError(`${BACKEND_CONFIG_PATH}: task-backends has unknown keys: ${unknown.join(", ")}`);
+    }
+    for (const [kind, values] of Object.entries(taskBackends)) {
+      if (!values || typeof values !== "object" || Array.isArray(values)) {
+        throw new BackendConfigurationError(`${BACKEND_CONFIG_PATH}: task-backends.${kind} must be a JSON object`);
+      }
+    }
+    const values = taskBackends[source.kind] as Record<string, unknown> | undefined;
+    if (values && Object.prototype.hasOwnProperty.call(values, source.value)) {
+      hasSelection = true;
+      selected = values[source.value];
+    }
+  }
+  const repositoryDefault = backendValue(config["repository-backend"], "repository-backend", true);
+  const organizationDefault = backendValue(
+    environment[ORGANIZATION_BACKEND_VARIABLE], ORGANIZATION_BACKEND_VARIABLE, true,
+  );
+  return (hasSelection ? backendValue(selected, "selected Task backend", false) : undefined)
+    ?? repositoryDefault
+    ?? organizationDefault
+    ?? "steward";
 }
 
 function within(parent: string, child: string): boolean {
@@ -118,12 +167,17 @@ function mappedRun(entry: unknown, index: number, platform: URL): { source: Task
 }
 
 /**
- * The AgentCore run this Task source maps to, or undefined for the Steward path: no configuration file, or one whose
- * backend is "steward". A file that selects AgentCore but is invalid, or maps no run for this source, is refused.
+ * The AgentCore run this Task source maps to, or undefined for the Steward path. A Task selected for AgentCore without
+ * a valid mapping file or exactly one matching run is refused.
  */
-export async function agentCoreRunFor(workspace: string, source: TaskSource): Promise<AgentCoreRun | undefined> {
+export async function agentCoreRunFor(
+  workspace: string, source: TaskSource, environment: NodeJS.ProcessEnv,
+): Promise<AgentCoreRun | undefined> {
   const raw = await workspaceFile(workspace, BACKEND_CONFIG_PATH, BACKEND_CONFIG_PATH, true);
-  if (raw === undefined) return undefined;
+  if (raw === undefined) {
+    if (backendForTask({}, environment, source) === "steward") return undefined;
+    throw new BackendConfigurationError(`${BACKEND_CONFIG_PATH} must be a readable regular file`);
+  }
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw);
@@ -134,12 +188,10 @@ export async function agentCoreRunFor(workspace: string, source: TaskSource): Pr
     throw new BackendConfigurationError(`${BACKEND_CONFIG_PATH} must be a JSON object`);
   }
   const config = parsed as Record<string, unknown>;
-  const unknown = Object.keys(config).filter((key) => !["backend", "platform-url", "runs"].includes(key));
+  const unknown = Object.keys(config)
+    .filter((key) => !["task-backends", "repository-backend", "platform-url", "runs"].includes(key));
   if (unknown.length) throw new BackendConfigurationError(`${BACKEND_CONFIG_PATH} has unknown keys: ${unknown.join(", ")}`);
-  if (config.backend === "steward") return undefined;
-  if (config.backend !== "agentcore") {
-    throw new BackendConfigurationError(`${BACKEND_CONFIG_PATH}: backend must be "agentcore" or "steward"`);
-  }
+  if (backendForTask(config, environment, source) === "steward") return undefined;
   let platform: URL;
   try {
     platform = platformOrigin(typeof config["platform-url"] === "string" ? config["platform-url"] : undefined);
@@ -341,7 +393,7 @@ export async function cancelRecordedAgentCoreRun(
   let run: AgentCoreRun | undefined;
   let oidc: { url: URL; requestToken: string };
   try {
-    run = await agentCoreRunFor(workspace, taskSource(config));
+    run = await agentCoreRunFor(workspace, taskSource(config), dependencies.environment);
     oidc = oidcConfiguration(dependencies.environment);
   } catch {
     run = undefined;

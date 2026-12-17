@@ -314,9 +314,9 @@ export async function main(args: readonly string[] = process.argv.slice(2)): Pro
     }
     const config = readActionConfig(process.env);
     const idempotencyKey = explicitIdempotencyKey ?? createIdempotencyKey(process.env, config);
-    // A repository that opts in with .hypershell/steward-run.json runs its mapped AgentCore agent instead (the same
-    // pipeline YAML, inputs and outputs); without that file the Steward path below is unchanged.
-    const agentCore = await agentCoreRunFor(workspace, taskSource(config));
+    // Repository configuration and the organization runner default choose this Task's backend independently. A
+    // selected AgentCore Task uses its mapping; otherwise the Steward path below is unchanged.
+    const agentCore = await agentCoreRunFor(workspace, taskSource(config), process.env);
     if (agentCore) {
       await runOnAgentCore(config, workspace, agentCore, {
         environment: process.env,

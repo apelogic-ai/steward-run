@@ -204,12 +204,27 @@ error prints one notice and never changes the Task outcome.
 
 ## AgentCore backend
 
-A repository can send its steward-run Tasks to an AgentCore platform instead of Steward, with no change to its
-pipelines. It adds `.hypershell/steward-run.json`:
+A repository can send individual steward-run Tasks to an AgentCore platform instead of Steward, with no change to
+its pipelines. Backend selection comes from repository configuration and the organization runner, in this order:
+
+1. `task-backends` in `.hypershell/steward-run.json`, keyed first by Task source kind and then by the exact source;
+2. `repository-backend` in that file;
+3. `STEWARD_RUN_ORGANIZATION_BACKEND`, an optional environment value inherited from the organization runner;
+4. `steward` when none is set.
+
+The defaults and every selected Task value must be `agentcore` or `steward`. An organization that wants a default can
+set `STEWARD_RUN_ORGANIZATION_BACKEND` to either value in its runner-container environment. The repository file can
+override it for one repository or Task. For example:
 
 ```json
 {
-  "backend": "agentcore",
+  "task-backends": {
+    "workflow": {
+      "fix-failing-check": "agentcore",
+      "propose-fix": "steward"
+    }
+  },
+  "repository-backend": "steward",
   "platform-url": "https://agents.example.com",
   "runs": [
     {
@@ -223,6 +238,9 @@ pipelines. It adds `.hypershell/steward-run.json`:
 }
 ```
 
+Changing only one `task-backends` entry back to `steward` rolls that Task back without changing another Task or the
+pipeline. An AgentCore-selected Task gets its declared run mapping from the `runs` list in the same file.
+
 - **Mapping.** Each run names exactly one Task source the pipeline already passes (`workflow`, `invocation-path` or
   `package-path`). It maps that source to an agent and role on the platform and to a prompt file in the repository.
   Optional fields: `deliver`, `result-output`, `timeout-seconds`, `budget-usd`.
@@ -232,10 +250,13 @@ pipelines. It adds `.hypershell/steward-run.json`:
   a run starts.
 - **Authentication.** The job's GitHub OIDC token, with the platform origin as its audience, so the job needs
   `permissions: id-token: write`, as it already does for Steward.
-- **Switching back.** `"backend": "steward"`, or no file at all, keeps the Steward path. That's the default.
-- **Refusals.** A file that selects AgentCore but is invalid, or maps no run for the Task's source, fails with a plain
-  reason. A refusal from the platform, such as `repository_not_enrolled` when the role's App isn't installed on the
-  repository, is reported in `error-code` and `http-status`.
+- **Switching back.** A Task selected as `steward` ignores AgentCore run mappings after the repository configuration
+  parses. With no repository selection or organization runner default, every Task keeps the Steward path.
+- **Refusals.** Malformed repository configuration, an invalid selected value or default, or an AgentCore selection
+  without exactly one valid mapping for that Task fails with a plain reason before a run starts. A platform refusal,
+  such as
+  `repository_not_enrolled` when the role's App isn't installed on the repository, is reported in `error-code` and
+  `http-status`.
 
 ## Kubernetes packaging
 

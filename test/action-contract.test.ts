@@ -98,6 +98,7 @@ test("the composite action exposes the versioned steward-run contract", async ()
     steps[run]?.env?.STEWARD_RUN_CANCEL_STATE_FILE,
     "${{ steps.cancel-state.outputs.file }}",
   );
+  assert.doesNotMatch(source, /\$\{\{\s*vars\./u, "composite actions cannot resolve the vars context");
 });
 
 test("the Steward Task API contract covers the complete lifecycle", async () => {
