@@ -244,10 +244,16 @@ pipeline. An AgentCore-selected Task gets its declared run mapping from the `run
 - **Mapping.** Each run names exactly one Task source the pipeline already passes (`workflow`, `invocation-path` or
   `package-path`). It maps that source to an agent and role on the platform and to a prompt file in the repository.
   Optional fields: `deliver`, `result-output`, `timeout-seconds`, `budget-usd`.
-- **Inputs.** The declared `inputs` are named in the prompt; the platform's runtime works on the repository's own
-  checkout.
-- **Outputs.** The run's result is written to `result-output`. A Task that declares any other output is refused before
-  a run starts.
+- **Inputs.** A Task whose only declared output is `result-output` names its declared `inputs` in the prompt, and the
+  platform's runtime works on the repository's own checkout. A Task that declares other outputs sends its declared
+  `inputs` as files, read-only beside the checkout.
+- **Outputs.** The run's result is written to `result-output`. Any other declared output comes back as the run's output
+  files, for a failed run too. They are untrusted: the platform client's strict reader checks the whole bundle first
+  (only regular files and directories under the declared outputs; no links, devices, traversal, duplicates or special
+  modes), and nothing is written if any entry fails. The files then go through the same safe writer as Steward's
+  outputs: no symbolic link is followed, a directory is never replaced, and an existing declared output is replaced
+  atomically. Such a Task can't also use `deliver`, and needs an AgentCore platform that serves Actions run files;
+  an older platform refuses it with `run_files_unavailable`.
 - **Authentication.** The job's GitHub OIDC token, with the platform origin as its audience, so the job needs
   `permissions: id-token: write`, as it already does for Steward.
 - **Switching back.** A Task selected as `steward` ignores AgentCore run mappings after the repository configuration
